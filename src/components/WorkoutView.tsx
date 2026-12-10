@@ -553,9 +553,10 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
               </button>
             </div>
 
-            {/* Clean 6-Second Looping Workout Motion Demo */}
+            {/* Clean Real-Athlete Animated Form Demo */}
             <ExerciseMotionDemo
               motionType={ex.motionType || 'chest_press'}
+              exerciseName={ex.name}
               muscleGroup={ex.muscleGroup || ex.zone}
               tempoLabel={ex.tempoLabel || '1s LIFT · 2s LOWER'}
               compact={!isExpanded}

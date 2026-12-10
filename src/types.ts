@@ -122,6 +122,25 @@ export interface DailyLogEntry {
   updatedAt: string;
 }
 
+export interface BcaSnapshot {
+  testDate: string;
+  age: number;
+  gender: 'Male' | 'Female';
+  bmi: number;
+  bodyFatPct: number;
+  bodyFatKg: number;
+  skeletalMuscleKg: number;
+  muscleMassKg: number;
+  proteinMassKg: number;
+  bodyWaterKg: number;
+  boneMassKg: number;
+  visceralFatLevel: number;
+  bmrKcal: number;
+  score: number;
+  idealWeightKg: number;
+  keyPriorities: string[];
+}
+
 export interface UserProfile {
   name: string;
   dietType: 'non-veg' | 'veg';
@@ -131,7 +150,9 @@ export interface UserProfile {
   weightKg: number;
   budgetTier: BudgetTier;
   gym: string;
+  gymReminderTime?: string;
   notes: string;
+  bca?: BcaSnapshot;
 }
 
 export interface UserLogsDoc {

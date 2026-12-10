@@ -3,6 +3,7 @@ import { Dumbbell, IndianRupee, MessageSquareText, Utensils } from 'lucide-react
 import { BudgetView } from './components/BudgetView';
 import { ChatView } from './components/ChatView';
 import { NutritionView } from './components/NutritionView';
+import { RemindersSheet } from './components/RemindersSheet';
 import { SettingsSheet } from './components/SettingsSheet';
 import { TopBar } from './components/TopBar';
 import { WorkoutView } from './components/WorkoutView';
@@ -56,6 +57,7 @@ export default function App() {
   const [mode, setMode] = useState<UserMode>(() => loadBridgeSettings().defaultMode);
   const [activeTab, setActiveTab] = useState<AppTab>('workout');
   const [showSettings, setShowSettings] = useState(false);
+  const [showReminders, setShowReminders] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [chatDraft, setChatDraft] = useState('');
@@ -226,6 +228,7 @@ export default function App() {
           isSyncing={isSyncing}
           onToggleMode={handleToggleMode}
           onSyncNow={() => handleSyncAll(false)}
+          onOpenReminders={() => setShowReminders(true)}
           onOpenSettings={() => setShowSettings(true)}
         />
 
@@ -248,6 +251,7 @@ export default function App() {
               plan={currentPlan}
               todayLog={todayLog}
               onUpdateLog={handleUpdateTodayLog}
+              onOpenReminders={() => setShowReminders(true)}
             />
           )}
 
@@ -324,6 +328,17 @@ export default function App() {
             )}
           </button>
         </nav>
+
+        {showReminders && (
+          <RemindersSheet
+            mode={mode}
+            profile={currentLogsDoc.profile}
+            waterTargetLiters={currentPlan.nutrition.waterTargetLiters}
+            proteinTargetG={currentPlan.nutrition.targetProteinG}
+            onClose={() => setShowReminders(false)}
+            onToast={showToast}
+          />
+        )}
 
         {showSettings && (
           <SettingsSheet

@@ -468,26 +468,89 @@ body {
   flex-shrink: 0;
 }
 
-.motion-canvas {
-  height: 132px;
-  display: flex;
+.motion-video-link {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 4px 8px;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card-solid);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 
-.motion-stage.is-compact .motion-canvas {
-  height: 104px;
+.real-photo-viewport {
+  position: relative;
+  width: 100%;
+  height: 185px;
+  overflow: hidden;
+  background: #0c0f15;
+  cursor: pointer;
 }
 
-.motion-svg {
+.motion-stage.is-compact .real-photo-viewport {
+  height: 145px;
+}
+
+.real-demo-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  max-width: 300px;
+  object-fit: cover;
+  object-position: center 22%;
+  opacity: 0;
+  transform: scale(1.03);
+  transition: opacity 420ms ease, transform 1700ms ease;
+}
+
+.real-demo-img.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.real-photo-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.08) 0%,
+    rgba(0, 0, 0, 0.02) 55%,
+    rgba(0, 0, 0, 0.62) 100%
+  );
+  pointer-events: none;
+}
+
+.real-phase-pill {
+  position: absolute;
+  left: 10px;
+  bottom: 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(10, 12, 18, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.phase-step {
+  color: var(--accent);
 }
 
 .motion-stage-bottom {
-  padding: 6px 11px 9px;
+  padding: 7px 11px 9px;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -513,7 +576,7 @@ body {
   width: 100%;
   transform-origin: left center;
   background: linear-gradient(90deg, var(--accent), var(--accent-secondary));
-  animation: loopScrub 6s linear infinite;
+  animation: loopScrub 6.8s linear infinite;
 }
 
 .motion-stage.is-paused *,
@@ -522,58 +585,6 @@ body {
   animation-play-state: paused !important;
 }
 
-/* SVG Biomechanical Rig Styling */
-.rig-machine {
-  fill: var(--text-muted);
-  opacity: 0.24;
-}
-
-.rig-machine-stroke {
-  stroke: var(--text-muted);
-  opacity: 0.45;
-  stroke-linecap: round;
-}
-
-.rig-body {
-  fill: var(--text-primary);
-}
-
-.rig-limb {
-  stroke: var(--text-secondary);
-  stroke-linecap: round;
-}
-
-.rig-accent-stroke {
-  stroke: var(--accent);
-  stroke-linecap: round;
-}
-
-.rig-accent-fill {
-  fill: var(--accent);
-}
-
-.rig-belt {
-  stroke: var(--accent-secondary);
-  stroke-width: 3;
-  animation: beltMove 1.4s linear infinite;
-}
-
-.rig-muscle-glow {
-  fill: var(--accent-secondary);
-  opacity: 0.55;
-  filter: blur(2px);
-  animation: musclePulse 6s ease-in-out infinite;
-}
-
-.rig-label {
-  fill: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
-/* 6-Second Smooth Biomechanical Keyframes (2 full reps per 6s loop) */
 @keyframes loopScrub {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
@@ -582,131 +593,6 @@ body {
 @keyframes pulseDot {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.45; transform: scale(0.8); }
-}
-
-@keyframes musclePulse {
-  0%, 100% { opacity: 0.28; }
-  25%, 75% { opacity: 0.92; }
-  50% { opacity: 0.28; }
-}
-
-@keyframes beltMove {
-  from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: 40; }
-}
-
-.anim-bob {
-  animation: walkBob 1.2s ease-in-out infinite;
-}
-@keyframes walkBob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-
-.anim-leg-a { transform-origin: 132px 74px; animation: strideA 1.2s ease-in-out infinite; }
-.anim-leg-b { transform-origin: 132px 74px; animation: strideB 1.2s ease-in-out infinite; }
-.anim-arm-a { transform-origin: 135px 48px; animation: strideB 1.2s ease-in-out infinite; }
-.anim-arm-b { transform-origin: 135px 48px; animation: strideA 1.2s ease-in-out infinite; }
-
-@keyframes strideA {
-  0%, 100% { transform: rotate(-18deg); }
-  50% { transform: rotate(22deg); }
-}
-@keyframes strideB {
-  0%, 100% { transform: rotate(22deg); }
-  50% { transform: rotate(-18deg); }
-}
-
-.anim-press-x { animation: pressX 3s ease-in-out infinite; }
-.anim-stack { animation: stackLift 3s ease-in-out infinite; }
-@keyframes pressX {
-  0%, 100% { transform: translateX(0); }
-  38%, 55% { transform: translateX(30px); }
-}
-@keyframes stackLift {
-  0%, 100% { transform: translateY(0); }
-  38%, 55% { transform: translateY(-18px); }
-}
-
-.anim-fly-left { transform-origin: 126px 68px; animation: flyLeft 3s ease-in-out infinite; }
-.anim-fly-right { transform-origin: 154px 68px; animation: flyRight 3s ease-in-out infinite; }
-@keyframes flyLeft {
-  0%, 100% { transform: rotate(-28deg); }
-  40%, 58% { transform: rotate(26deg); }
-}
-@keyframes flyRight {
-  0%, 100% { transform: rotate(28deg); }
-  40%, 58% { transform: rotate(-26deg); }
-}
-
-.anim-press-up { animation: pressUp 3s ease-in-out infinite; }
-@keyframes pressUp {
-  0%, 100% { transform: translateY(8px); }
-  40%, 55% { transform: translateY(-20px); }
-}
-
-.anim-tricep { transform-origin: 128px 70px; animation: tricepPush 3s ease-in-out infinite; }
-@keyframes tricepPush {
-  0%, 100% { transform: rotate(-34deg); }
-  42%, 58% { transform: rotate(34deg); }
-}
-
-.anim-lat-left { transform-origin: 128px 46px; animation: latLeft 3s ease-in-out infinite; }
-.anim-lat-right { transform-origin: 152px 46px; animation: latRight 3s ease-in-out infinite; }
-@keyframes latLeft {
-  0%, 100% { transform: rotate(-32deg); }
-  42%, 56% { transform: rotate(22deg); }
-}
-@keyframes latRight {
-  0%, 100% { transform: rotate(32deg); }
-  42%, 56% { transform: rotate(-22deg); }
-}
-
-.anim-leg-press { animation: legPressDrive 3s ease-in-out infinite; }
-@keyframes legPressDrive {
-  0%, 100% { transform: translate(0, 0); }
-  40%, 55% { transform: translate(26px, -15px); }
-}
-
-.anim-leg-curl { transform-origin: 142px 82px; animation: legCurlSwing 3s ease-in-out infinite; }
-@keyframes legCurlSwing {
-  0%, 100% { transform: rotate(-14deg); }
-  42%, 58% { transform: rotate(62deg); }
-}
-
-.anim-abduct-left { transform-origin: 130px 76px; animation: abductL 3s ease-in-out infinite; }
-.anim-abduct-right { transform-origin: 150px 76px; animation: abductR 3s ease-in-out infinite; }
-@keyframes abductL {
-  0%, 100% { transform: rotate(10deg); }
-  42%, 60% { transform: rotate(-28deg); }
-}
-@keyframes abductR {
-  0%, 100% { transform: rotate(-10deg); }
-  42%, 60% { transform: rotate(28deg); }
-}
-
-.anim-squat { animation: squatDown 3s ease-in-out infinite; }
-@keyframes squatDown {
-  0%, 100% { transform: translate(0, 0); }
-  45%, 56% { transform: translate(-18px, 18px); }
-}
-
-.anim-bridge { transform-origin: 88px 100px; animation: bridgeLift 3s ease-in-out infinite; }
-@keyframes bridgeLift {
-  0%, 100% { transform: rotate(14deg); }
-  40%, 64% { transform: rotate(-6deg); }
-}
-
-.anim-pulldown { animation: pullBar 3s ease-in-out infinite; }
-@keyframes pullBar {
-  0%, 100% { transform: translateY(0); }
-  42%, 58% { transform: translateY(28px); }
-}
-
-.anim-plank-breath { animation: plankHold 3s ease-in-out infinite; }
-@keyframes plankHold {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2.5px); }
 }
 
 /* ============================================================

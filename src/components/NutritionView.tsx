@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Ban,
+  BellRing,
   Check,
   Droplets,
   Flame,
@@ -10,6 +11,7 @@ import {
   Plus,
   UtensilsCrossed,
 } from 'lucide-react';
+import { getWaterPaceStatus } from '../services/reminders';
 import { DailyLogEntry, DailyPlan, UserMode } from '../types';
 
 interface NutritionViewProps {
@@ -17,6 +19,7 @@ interface NutritionViewProps {
   plan: DailyPlan;
   todayLog: DailyLogEntry;
   onUpdateLog: (updated: DailyLogEntry, pushToCloud?: boolean) => void;
+  onOpenReminders: () => void;
 }
 
 export const NutritionView: React.FC<NutritionViewProps> = ({
@@ -24,6 +27,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
   plan,
   todayLog,
   onUpdateLog,
+  onOpenReminders,
 }) => {
   const { nutrition } = plan;
   const completedSet = new Set(todayLog.completedMeals);
@@ -38,6 +42,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
 
   const proteinPct = Math.min(100, Math.round((eatenProtein / nutrition.targetProteinG) * 100));
   const waterPct = Math.min(100, Math.round((todayLog.waterLiters / nutrition.waterTargetLiters) * 100));
+  const waterPace = getWaterPaceStatus(todayLog.waterLiters, nutrition.waterTargetLiters);
 
   const toggleMeal = (mealId: string) => {
     const exists = completedSet.has(mealId);
@@ -127,13 +132,24 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
             {todayLog.waterLiters.toFixed(2)} / {nutrition.waterTargetLiters.toFixed(1)} L
           </span>
         </div>
-        <div className="progress-track" style={{ marginBottom: 12 }}>
+        <div className="progress-track" style={{ marginBottom: 10 }}>
           <div
             className="progress-fill"
             style={{ width: `${waterPct}%`, background: 'var(--accent-secondary)' }}
           />
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div
+          className="coach-note-box"
+          style={{
+            marginBottom: 12,
+            borderLeftColor: waterPace.isBehind ? 'var(--danger)' : 'var(--accent-secondary)',
+            fontSize: 12.5,
+          }}
+        >
+          <strong>{mode === 'sahana' ? 'BCA Water Alert (22.8 kg Low): ' : 'Hydration Pace: '}</strong>
+          {waterPace.message}
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
           <button
             type="button"
             className="btn btn-ghost btn-sm"
@@ -159,6 +175,14 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
             +500 ml
           </button>
         </div>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          style={{ width: '100%' }}
+          onClick={onOpenReminders}
+        >
+          <BellRing size={14} /> Set Daily Water, Gym &amp; BCA Alerts on iPhone
+        </button>
       </section>
 
       {/* What To Eat Today */}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Cloud, CloudOff, RefreshCw, Settings, Sparkles, Zap } from 'lucide-react';
+import { Bell, Cloud, CloudOff, RefreshCw, Settings, Sparkles, Zap } from 'lucide-react';
 import { UserMode } from '../types';
 
 interface TopBarProps {
@@ -9,6 +9,7 @@ interface TopBarProps {
   isSyncing: boolean;
   onToggleMode: () => void;
   onSyncNow: () => void;
+  onOpenReminders: () => void;
   onOpenSettings: () => void;
 }
 
@@ -19,6 +20,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   isSyncing,
   onToggleMode,
   onSyncNow,
+  onOpenReminders,
   onOpenSettings,
 }) => {
   const isSahana = mode === 'sahana';
@@ -64,6 +66,16 @@ export const TopBar: React.FC<TopBarProps> = ({
               <span>Sahana</span>
             </>
           )}
+        </button>
+
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={onOpenReminders}
+          aria-label="Reminders and Body Report"
+          title="iPhone Alerts & BCA Report"
+        >
+          <Bell size={15} />
         </button>
 
         <button
