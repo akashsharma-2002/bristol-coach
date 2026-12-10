@@ -10,6 +10,7 @@ import {
   Lightbulb,
   ListChecks,
   Save,
+  Sparkles,
   Target,
   Timer,
   User,
@@ -92,17 +93,18 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
   onUpdateLog,
   onAskCoachAboutExercise,
 }) => {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [learnOpen, setLearnOpen] = useState(true);
-  const [checkinOpen, setCheckinOpen] = useState(false);
+  // First exercise's "Learn this exercise" is open by default; others toggle independently
+  const [openLearnIds, setOpenLearnIds] = useState<Record<string, boolean>>(() =>
+    plan.exercises[0] ? { [plan.exercises[0].id]: true } : {}
+  );
   const [restTimer, setRestTimer] = useState<{ left: number; total: number; label: string } | null>(
     null
   );
 
-  // Reset active exercise to first incomplete when switching Akash <-> Sahana
   useEffect(() => {
-    const firstPending = plan.exercises.findIndex((ex) => !todayLog.exerciseLogs[ex.id]?.done);
-    setActiveIndex(firstPending >= 0 ? firstPending : 0);
+    const firstPending =
+      plan.exercises.find((ex) => !todayLog.exerciseLogs[ex.id]?.done) || plan.exercises[0];
+    setOpenLearnIds(firstPending ? { [firstPending.id]: true } : {});
   }, [mode, plan.dayNumber]);
 
   useEffect(() => {
@@ -126,7 +128,6 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
   }, [restTimer]);
 
   const exercises = plan.exercises;
-  const activeEx = exercises[Math.min(activeIndex, Math.max(0, exercises.length - 1))];
   const completedCount = exercises.filter((ex) => {
     const log = todayLog.exerciseLogs[ex.id];
     if (log?.sets && log.sets.length > 0) return log.sets.every((s) => s.done);
@@ -138,14 +139,6 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
   const ringPct = exercises.length ? completedCount / exercises.length : 0;
   const ringOffset = ringCirc * (1 - ringPct);
 
-  const activeLog = activeEx ? todayLog.exerciseLogs[activeEx.id] : undefined;
-  const activeSets = activeEx ? buildInitialSets(activeEx, activeLog?.sets) : [];
-  const nextSetIdx = activeSets.findIndex((s) => !s.done);
-  const currentSetIdx = nextSetIdx >= 0 ? nextSetIdx : Math.max(0, activeSets.length - 1);
-  const currentSet = activeSets[currentSetIdx];
-  const isAllSetsDone = activeSets.length > 0 && activeSets.every((s) => s.done);
-  const isSwapped = Boolean(activeLog?.swapped);
-
   const commitSetUpdate = (ex: ExerciseItem, updatedSets: SetLog[], pushToCloud: boolean) => {
     const existing = todayLog.exerciseLogs[ex.id];
     const doneCount = updatedSets.filter((s) => s.done).length;
@@ -154,7 +147,9 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
       updatedSets
         .filter((s) => s.done)
         .map((s) => s.weight)
-        .pop() || updatedSets[0]?.weight || ex.targetWeight;
+        .pop() ||
+      updatedSets[0]?.weight ||
+      ex.targetWeight;
 
     const nextExerciseLogs = {
       ...todayLog.exerciseLogs,
@@ -180,63 +175,53 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
     );
   };
 
-  const handleToggleSetCircle = (setIdx: number) => {
-    if (!activeEx) return;
-    const nextDone = !activeSets[setIdx].done;
-    const updated = activeSets.map((s, idx) =>
+  const handleToggleSetCircle = (ex: ExerciseItem, setIdx: number) => {
+    const sets = buildInitialSets(ex, todayLog.exerciseLogs[ex.id]?.sets);
+    const nextDone = !sets[setIdx].done;
+    const updated = sets.map((s, idx) =>
       idx === setIdx
         ? { ...s, done: nextDone, completedAt: nextDone ? new Date().toISOString() : undefined }
         : s
     );
-    commitSetUpdate(activeEx, updated, true);
+    commitSetUpdate(ex, updated, true);
     if (nextDone) {
-      const restSec = activeEx.setPlan?.[setIdx]?.restSec ?? activeEx.restSec;
+      const restSec = ex.setPlan?.[setIdx]?.restSec ?? ex.restSec;
       setRestTimer({
         left: restSec,
         total: restSec,
         label:
           setIdx === updated.length - 1
-            ? 'Exercise complete · Rest before next station'
-            : `Rest before Set ${setIdx + 2}`,
+            ? `${ex.name} done · Rest before next station`
+            : `${ex.name} · Rest before Set ${setIdx + 2}`,
       });
     }
   };
 
-  const handleCompleteNextSet = () => {
-    if (!activeEx) return;
-    if (isAllSetsDone) {
-      if (activeIndex < exercises.length - 1) {
-        setActiveIndex((i) => i + 1);
-      } else {
-        setCheckinOpen(true);
-      }
-      return;
-    }
-    handleToggleSetCircle(currentSetIdx);
+  const handleEditSetField = (
+    ex: ExerciseItem,
+    setIdx: number,
+    field: 'weight' | 'reps',
+    value: string
+  ) => {
+    const sets = buildInitialSets(ex, todayLog.exerciseLogs[ex.id]?.sets);
+    const updated = sets.map((s, idx) => (idx === setIdx ? { ...s, [field]: value } : s));
+    commitSetUpdate(ex, updated, false);
   };
 
-  const handleEditCurrentSet = (field: 'weight' | 'reps', value: string) => {
-    if (!activeEx) return;
-    const updated = activeSets.map((s, idx) =>
-      idx === currentSetIdx ? { ...s, [field]: value } : s
-    );
-    commitSetUpdate(activeEx, updated, false);
-  };
-
-  const handleSwapMachine = () => {
-    if (!activeEx) return;
-    const existing = todayLog.exerciseLogs[activeEx.id];
+  const handleSwapMachine = (ex: ExerciseItem) => {
+    const existing = todayLog.exerciseLogs[ex.id];
+    const sets = buildInitialSets(ex, existing?.sets);
     onUpdateLog(
       {
         ...todayLog,
         exerciseLogs: {
           ...todayLog.exerciseLogs,
-          [activeEx.id]: {
-            exerciseId: activeEx.id,
-            name: activeEx.name,
-            completedSets: activeSets.filter((s) => s.done).length,
-            weightUsed: existing?.weightUsed || activeEx.targetWeight,
-            sets: activeSets,
+          [ex.id]: {
+            exerciseId: ex.id,
+            name: ex.name,
+            completedSets: sets.filter((s) => s.done).length,
+            weightUsed: existing?.weightUsed || ex.targetWeight,
+            sets,
             swapped: !existing?.swapped,
             done: existing?.done ?? false,
           },
@@ -247,28 +232,39 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
     );
   };
 
+  const toggleLearn = (exId: string) => {
+    setOpenLearnIds((prev) => ({ ...prev, [exId]: !prev[exId] }));
+  };
+
   const formatTimer = (sec: number) =>
     `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
-  if (!activeEx) return null;
-  const steps = splitFormSteps(activeEx.formCue, activeEx.avoidCue);
-  const activeRestSec = activeEx.setPlan?.[currentSetIdx]?.restSec ?? activeEx.restSec;
-
   return (
     <>
-      {/* Live Rest Countdown Banner */}
+      {/* Live Rest Countdown Banner (stays pinned cleanly while scrolling) */}
       {restTimer && (
         <div className="rf-timer-bar">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <div>
-              <div style={{ fontSize: 11, opacity: 0.85, display: 'flex', alignItems: 'center', gap: 5 }}>
+            <div style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: 11,
+                  opacity: 0.85,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
                 <Timer size={13} /> {restTimer.label}
               </div>
               <div className="mono" style={{ fontSize: 22, fontWeight: 800 }}>
                 {formatTimer(restTimer.left)}
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
               <button
                 type="button"
                 className="rf-timer-chip"
@@ -337,7 +333,7 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
         </div>
       </div>
 
-      {/* Iconic Segmented [ Akash | Sahana ] Switcher Pill */}
+      {/* Segmented [ Akash | Sahana ] Switcher Pill */}
       <div className="rf-mode-switcher" role="tablist" aria-label="Switch profile">
         <button
           type="button"
@@ -355,264 +351,291 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
         </button>
       </div>
 
-      {/* Clean Exercise Station Switcher Pills */}
-      <div className="rf-ex-strip" aria-label="Workout stations">
+      {/* ALL EXERCISES STACKED VERTICALLY (BIG SMOOTH SCROLL DOWN) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
         {exercises.map((ex, idx) => {
           const log = todayLog.exerciseLogs[ex.id];
-          const done = log?.sets?.length ? log.sets.every((s) => s.done) : Boolean(log?.done);
-          const shortName = ex.name
-            .replace(/Pin-Loaded |Machine |Seated |Dumbbell |Cable /gi, '')
-            .split('(')[0]
-            .trim()
-            .slice(0, 16);
+          const sets = buildInitialSets(ex, log?.sets);
+          const nextSetIdx = sets.findIndex((s) => !s.done);
+          const currentSetIdx = nextSetIdx >= 0 ? nextSetIdx : Math.max(0, sets.length - 1);
+          const currentSet = sets[currentSetIdx];
+          const isAllDone = sets.length > 0 && sets.every((s) => s.done);
+          const isSwapped = Boolean(log?.swapped);
+          const learnOpen = Boolean(openLearnIds[ex.id]);
+          const steps = splitFormSteps(ex.formCue, ex.avoidCue);
+          const activeRestSec = ex.setPlan?.[currentSetIdx]?.restSec ?? ex.restSec;
+
           return (
-            <button
+            <section
               key={ex.id}
-              type="button"
-              className={`rf-ex-chip ${idx === activeIndex ? 'active' : done ? 'done' : ''}`}
-              onClick={() => setActiveIndex(idx)}
+              className="rf-card"
+              style={{
+                padding: 14,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
+                borderColor: isAllDone ? 'var(--border-strong)' : 'var(--border-subtle)',
+              }}
             >
-              {done ? <Check size={12} strokeWidth={3} /> : <span>{idx + 1}.</span>}
-              <span>{shortName}</span>
-            </button>
+              {/* Exercise # + Zone Pill */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <span className="rf-pill rf-pill-tint">
+                  Exercise {idx + 1} of {exercises.length} · {ex.zone}
+                </span>
+                {isAllDone && (
+                  <span className="rf-pill" style={{ background: 'var(--brand-dark)', color: '#fff' }}>
+                    <Check size={12} strokeWidth={3} /> Done
+                  </span>
+                )}
+              </div>
+
+              {/* 6-Second Looping Muscle-Highlighted Machine GIF */}
+              <ExerciseMotionDemo motionType={ex.motionType} exerciseName={ex.name} />
+
+              {/* Title + Set Status Circles */}
+              <div className="rf-ex-headline">
+                <div>
+                  <h2 className="rf-ex-title" style={{ fontSize: 19 }}>
+                    {isSwapped ? ex.swapOption : ex.name}
+                  </h2>
+                  <p className="rf-ex-sub" style={{ fontSize: 13 }}>
+                    {ex.sets} sets × {ex.reps} · Lift {ex.targetWeight}
+                  </p>
+                </div>
+
+                <div className="rf-set-circles" aria-label="Sets completed">
+                  {sets.map((s, sIdx) => (
+                    <button
+                      key={s.setNumber}
+                      type="button"
+                      className={`rf-set-dot ${s.done ? 'done' : sIdx === currentSetIdx ? 'current' : ''}`}
+                      onClick={() => handleToggleSetCircle(ex, sIdx)}
+                      aria-label={`Toggle Set ${s.setNumber}`}
+                    >
+                      <Check size={15} strokeWidth={3} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Editable Current Set Strip */}
+              {currentSet && (
+                <div className="rf-active-set-bar" style={{ background: 'var(--bg-soft)', border: 'none' }}>
+                  <div className="rf-mini-field">
+                    <span className="rf-mini-label">Set {currentSet.setNumber} Lift</span>
+                    <input
+                      type="text"
+                      className="rf-mini-input"
+                      style={{ background: 'var(--bg-card)' }}
+                      value={currentSet.weight}
+                      onChange={(e) => handleEditSetField(ex, currentSetIdx, 'weight', e.target.value)}
+                    />
+                  </div>
+                  <div className="rf-mini-field">
+                    <span className="rf-mini-label">Reps</span>
+                    <input
+                      type="text"
+                      className="rf-mini-input"
+                      style={{ background: 'var(--bg-card)' }}
+                      value={currentSet.reps}
+                      onChange={(e) => handleEditSetField(ex, currentSetIdx, 'reps', e.target.value)}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                    <span className="rf-pill rf-pill-tint mono" style={{ fontSize: 11 }}>
+                      ⏱ {activeRestSec}s
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleSwapMachine(ex)}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: 'var(--text-secondary)',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <ArrowLeftRight size={11} /> {isSwapped ? 'Original' : 'Swap'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Collapsible "Learn this exercise" Card with Muscle Diagram */}
+              <div className="rf-learn-card" style={{ boxShadow: 'none' }}>
+                <button
+                  type="button"
+                  className="rf-learn-header"
+                  onClick={() => toggleLearn(ex.id)}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <GraduationCap size={18} />
+                    Learn this exercise
+                  </span>
+                  {learnOpen ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+                </button>
+
+                {learnOpen && (
+                  <div className="rf-learn-body">
+                    <div className="rf-learn-grid">
+                      <div>
+                        <div className="rf-learn-item">
+                          <Target size={15} color="var(--brand-dark)" style={{ flexShrink: 0, marginTop: 2 }} />
+                          <div>
+                            <h4>What it does</h4>
+                            <p>{ex.setPlan?.[currentSetIdx]?.trainerCue || ex.tempoLabel}</p>
+                          </div>
+                        </div>
+
+                        <div className="rf-learn-item">
+                          <Dumbbell size={15} color="var(--brand-dark)" style={{ flexShrink: 0, marginTop: 2 }} />
+                          <div>
+                            <h4>Muscles worked</h4>
+                            <p>{ex.muscleGroup}</p>
+                          </div>
+                        </div>
+
+                        <div className="rf-learn-item" style={{ marginBottom: 0 }}>
+                          <ListChecks size={15} color="var(--brand-dark)" style={{ flexShrink: 0, marginTop: 2 }} />
+                          <div>
+                            <h4>How to do it</h4>
+                            <div className="rf-steps-list">
+                              {steps.map((step, i) => (
+                                <div key={i} className="rf-step-row">
+                                  <span className="rf-step-num">{i + 1}</span>
+                                  <span>{step}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <MuscleDiagram motionType={ex.motionType} />
+                    </div>
+
+                    <div className="rf-form-tip">
+                      <Lightbulb size={17} color="var(--brand-dark)" style={{ flexShrink: 0, marginTop: 1 }} />
+                      <div>
+                        <strong style={{ display: 'block', marginBottom: 2 }}>Form tip</strong>
+                        <span style={{ color: 'var(--text-secondary)' }}>{ex.avoidCue}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Primary Complete Set Pill Button + Ask Coach */}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  className="rf-btn-primary"
+                  style={{
+                    flex: 1,
+                    padding: '13px 16px',
+                    fontSize: 15,
+                    opacity: isAllDone ? 0.85 : 1,
+                  }}
+                  onClick={() => {
+                    if (!isAllDone) {
+                      handleToggleSetCircle(ex, currentSetIdx);
+                    }
+                  }}
+                >
+                  <CheckCircle2 size={18} />
+                  {isAllDone
+                    ? `All ${sets.length} sets completed ✓`
+                    : `Complete set ${currentSetIdx + 1} of ${sets.length}`}
+                </button>
+
+                <button
+                  type="button"
+                  className="rf-btn-soft"
+                  onClick={() => onAskCoachAboutExercise(ex.name)}
+                  title="Ask coach about this exercise"
+                >
+                  <Sparkles size={14} /> Ask
+                </button>
+              </div>
+            </section>
           );
         })}
       </div>
 
-      {/* Looping 6s Muscle-Highlighted Machine GIF Card */}
-      <ExerciseMotionDemo motionType={activeEx.motionType} exerciseName={activeEx.name} />
-
-      {/* Exercise Title + Set Status Circles */}
-      <div className="rf-ex-headline">
-        <div>
-          <h2 className="rf-ex-title">{isSwapped ? activeEx.swapOption : activeEx.name}</h2>
-          <p className="rf-ex-sub">
-            {activeEx.sets} sets × {activeEx.reps} · {activeEx.zone}
-          </p>
+      {/* End-of-Session Recovery & Daily Check-In (Feeds 10 PM Day N+1 Automation!) */}
+      <section className="rf-card" style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
+        <div style={{ fontWeight: 800, fontSize: 16 }}>
+          Day {plan.dayNumber} Check-In → Builds Day {plan.dayNumber + 1}
         </div>
+        <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+          <strong>{plan.recoveryTip.title}:</strong> {plan.recoveryTip.recommendation}
+        </p>
 
-        <div className="rf-set-circles" aria-label="Sets completed">
-          {activeSets.map((s, idx) => (
-            <button
-              key={s.setNumber}
-              type="button"
-              className={`rf-set-dot ${s.done ? 'done' : idx === currentSetIdx ? 'current' : ''}`}
-              onClick={() => handleToggleSetCircle(idx)}
-              aria-label={`Toggle Set ${s.setNumber}`}
-            >
-              <Check size={15} strokeWidth={3} />
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Compact Real-Time Set Target Strip (Lift kg · Reps · Rest) */}
-      {currentSet && (
-        <div className="rf-active-set-bar">
-          <div className="rf-mini-field">
-            <span className="rf-mini-label">Set {currentSet.setNumber} Lift</span>
-            <input
-              type="text"
-              className="rf-mini-input"
-              value={currentSet.weight}
-              onChange={(e) => handleEditCurrentSet('weight', e.target.value)}
-            />
-          </div>
-          <div className="rf-mini-field">
-            <span className="rf-mini-label">Target Reps</span>
-            <input
-              type="text"
-              className="rf-mini-input"
-              value={currentSet.reps}
-              onChange={(e) => handleEditCurrentSet('reps', e.target.value)}
-            />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-            <span className="rf-pill rf-pill-tint mono" style={{ fontSize: 11 }}>
-              ⏱ {activeRestSec}s rest
-            </span>
-            <button
-              type="button"
-              onClick={handleSwapMachine}
-              style={{
-                border: 'none',
-                background: 'transparent',
-                color: 'var(--text-secondary)',
-                fontSize: 11,
-                fontWeight: 700,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                cursor: 'pointer',
-              }}
-            >
-              <ArrowLeftRight size={11} /> {isSwapped ? 'Original' : 'Machine busy?'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Collapsible "Learn this exercise" Card (Matches RepFuel Screenshot!) */}
-      <section className="rf-learn-card">
-        <button
-          type="button"
-          className="rf-learn-header"
-          onClick={() => setLearnOpen((v) => !v)}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <GraduationCap size={19} />
-            Learn this exercise
-          </span>
-          {learnOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-        </button>
-
-        {learnOpen && (
-          <div className="rf-learn-body">
-            <div className="rf-learn-grid">
-              <div>
-                <div className="rf-learn-item">
-                  <Target size={16} color="var(--brand-dark)" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <div>
-                    <h4>What it does</h4>
-                    <p>{activeEx.setPlan?.[currentSetIdx]?.trainerCue || activeEx.tempoLabel}</p>
-                  </div>
-                </div>
-
-                <div className="rf-learn-item">
-                  <Dumbbell size={16} color="var(--brand-dark)" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <div>
-                    <h4>Muscles worked</h4>
-                    <p>{activeEx.muscleGroup}</p>
-                  </div>
-                </div>
-
-                <div className="rf-learn-item" style={{ marginBottom: 0 }}>
-                  <ListChecks size={16} color="var(--brand-dark)" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <div>
-                    <h4>How to do it</h4>
-                    <div className="rf-steps-list">
-                      {steps.map((step, i) => (
-                        <div key={i} className="rf-step-row">
-                          <span className="rf-step-num">{i + 1}</span>
-                          <span>{step}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <MuscleDiagram motionType={activeEx.motionType} />
-            </div>
-
-            <div className="rf-form-tip">
-              <Lightbulb size={18} color="var(--brand-dark)" style={{ flexShrink: 0, marginTop: 1 }} />
-              <div>
-                <strong style={{ display: 'block', marginBottom: 2 }}>Form tip</strong>
-                <span style={{ color: 'var(--text-secondary)' }}>{activeEx.avoidCue}</span>
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Big Bold RepFuel Primary Pill CTA */}
-      <button type="button" className="rf-btn-primary" onClick={handleCompleteNextSet}>
-        <CheckCircle2 size={20} />
-        {isAllSetsDone
-          ? activeIndex < exercises.length - 1
-            ? `Next exercise (${activeIndex + 2}/${exercises.length})`
-            : 'Finish Day & Save Check-In'
-          : `Complete set ${currentSetIdx + 1} of ${activeSets.length}`}
-      </button>
-
-      {/* Subtle Utility Row: Ask Coach + Daily Check-In Toggle */}
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button
-          type="button"
-          className="rf-btn-soft"
-          style={{ flex: 1 }}
-          onClick={() => onAskCoachAboutExercise(activeEx.name)}
-        >
-          Ask coach about this
-        </button>
-        <button
-          type="button"
-          className="rf-btn-soft"
-          style={{ flex: 1 }}
-          onClick={() => setCheckinOpen((v) => !v)}
-        >
-          {checkinOpen ? 'Hide check-in' : 'Daily check-in & notes'}
-        </button>
-      </div>
-
-      {/* Collapsible End-of-Session Check-In (Feeds 10 PM Automation) */}
-      {checkinOpen && (
-        <section className="rf-card" style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-          <div style={{ fontWeight: 800, fontSize: 15 }}>
-            Day {plan.dayNumber} Check-In → Builds Day {plan.dayNumber + 1}
-          </div>
-          <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-            {plan.recoveryTip.recommendation}
-          </p>
-          <div className="form-field">
-            <label className="form-label">
-              Effort (RPE: <span className="mono">{todayLog.rpe}/10</span>)
-            </label>
-            <input
-              type="range"
-              min={1}
-              max={10}
-              value={todayLog.rpe}
-              onChange={(e) =>
-                onUpdateLog(
-                  { ...todayLog, rpe: Number(e.target.value), updatedAt: new Date().toISOString() },
-                  false
-                )
-              }
-              style={{ width: '100%', accentColor: 'var(--brand-dark)' }}
-            />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-            {(['none', 'mild', 'moderate', 'high'] as const).map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                className={`btn btn-sm ${todayLog.soreness === lvl ? 'btn-primary' : 'btn-ghost'}`}
-                onClick={() =>
-                  onUpdateLog(
-                    { ...todayLog, soreness: lvl, updatedAt: new Date().toISOString() },
-                    false
-                  )
-                }
-                style={{ textTransform: 'capitalize' }}
-              >
-                {lvl}
-              </button>
-            ))}
-          </div>
-          <textarea
-            className="text-area"
-            rows={2}
-            placeholder="Any notes for tonight's 10 PM AI trainer..."
-            value={todayLog.notes}
+        <div className="form-field">
+          <label className="form-label">
+            How hard did today feel? (RPE: <span className="mono">{todayLog.rpe}/10</span>)
+          </label>
+          <input
+            type="range"
+            min={1}
+            max={10}
+            value={todayLog.rpe}
             onChange={(e) =>
               onUpdateLog(
-                { ...todayLog, notes: e.target.value, updatedAt: new Date().toISOString() },
+                { ...todayLog, rpe: Number(e.target.value), updatedAt: new Date().toISOString() },
                 false
               )
             }
+            style={{ width: '100%', accentColor: 'var(--brand-dark)' }}
           />
-          <button
-            type="button"
-            className="rf-btn-primary"
-            style={{ padding: '12px 16px', fontSize: 14 }}
-            onClick={() => onUpdateLog({ ...todayLog, updatedAt: new Date().toISOString() }, true)}
-          >
-            <Save size={16} /> Save Check-In to Google Drive
-          </button>
-        </section>
-      )}
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+          {(['none', 'mild', 'moderate', 'high'] as const).map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              className={`btn btn-sm ${todayLog.soreness === lvl ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() =>
+                onUpdateLog(
+                  { ...todayLog, soreness: lvl, updatedAt: new Date().toISOString() },
+                  false
+                )
+              }
+              style={{ textTransform: 'capitalize' }}
+            >
+              {lvl}
+            </button>
+          ))}
+        </div>
+
+        <textarea
+          className="text-area"
+          rows={2}
+          placeholder="Notes for tonight's 10 PM AI trainer (e.g. felt easy, ready for +2.5kg next session)..."
+          value={todayLog.notes}
+          onChange={(e) =>
+            onUpdateLog(
+              { ...todayLog, notes: e.target.value, updatedAt: new Date().toISOString() },
+              false
+            )
+          }
+        />
+
+        <button
+          type="button"
+          className="rf-btn-primary"
+          style={{ padding: '13px 16px', fontSize: 14.5 }}
+          onClick={() => onUpdateLog({ ...todayLog, updatedAt: new Date().toISOString() }, true)}
+        >
+          <Save size={16} /> Save Day {plan.dayNumber} to Google Drive
+        </button>
+      </section>
     </>
   );
 };

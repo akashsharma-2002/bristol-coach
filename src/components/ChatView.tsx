@@ -1,5 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Clock, Dumbbell, RefreshCw, Send, Sparkles, User, Wrench } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  CloudOff,
+  Dumbbell,
+  RefreshCw,
+  Send,
+  Sparkles,
+  User,
+  Wrench,
+} from 'lucide-react';
 import { ChatMessage, DailyPlan, UserMode } from '../types';
 
 interface ChatViewProps {
@@ -11,7 +21,15 @@ interface ChatViewProps {
   onClearDraft: () => void;
   onSendMessage: (text: string, actionType: 'coach' | 'app_edit') => Promise<void>;
   onRefreshChat: () => Promise<void>;
+  onOpenSettings: () => void;
 }
+
+const QUICK_PROMPTS = [
+  'What should I train today?',
+  'Chest press is busy — swap?',
+  'I had a heavy lunch, fix dinner',
+  'Check my water & protein target',
+];
 
 export const ChatView: React.FC<ChatViewProps> = ({
   mode,
@@ -22,6 +40,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onClearDraft,
   onSendMessage,
   onRefreshChat,
+  onOpenSettings,
 }) => {
   const [input, setInput] = useState(draftText);
   const [actionType, setActionType] = useState<'coach' | 'app_edit'>('coach');
@@ -49,17 +68,21 @@ export const ChatView: React.FC<ChatViewProps> = ({
     return () => window.clearInterval(id);
   }, [isDriveConnected, hasPending, onRefreshChat]);
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = input.trim();
+  const submitText = async (rawText: string, type: 'coach' | 'app_edit') => {
+    const trimmed = rawText.trim();
     if (!trimmed || sending) return;
     setSending(true);
     setInput('');
     try {
-      await onSendMessage(trimmed, actionType);
+      await onSendMessage(trimmed, type);
     } finally {
       setSending(false);
     }
+  };
+
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitText(input, actionType);
   };
 
   return (
@@ -68,7 +91,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         <div>
           <h1 className="rf-page-title">Your coach</h1>
           <p className="rf-page-sub" style={{ fontSize: 13.5 }}>
-            Ask about workouts, food, or app changes.
+            Instant gym/diet coach + live Mac app editor.
           </p>
         </div>
         <button type="button" className="rf-btn-soft" onClick={onRefreshChat}>
@@ -76,7 +99,39 @@ export const ChatView: React.FC<ChatViewProps> = ({
         </button>
       </div>
 
-      {/* Mode Switch: Coach vs Modify App */}
+      {/* Live Drive Connection Status Pill */}
+      {isDriveConnected ? (
+        <div
+          className="rf-pill rf-pill-tint"
+          style={{ alignSelf: 'flex-start', fontSize: 11.5 }}
+        >
+          <CheckCircle2 size={13} /> Connected to 1TB Google Drive (Home Mac ↔ Gym Phone Sync)
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="rf-card"
+          onClick={onOpenSettings}
+          style={{
+            padding: '10px 13px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            textAlign: 'left',
+            cursor: 'pointer',
+            background: 'var(--danger-soft)',
+            borderColor: 'var(--danger)',
+            color: 'var(--danger)',
+            fontSize: 12.5,
+            fontWeight: 700,
+          }}
+        >
+          <CloudOff size={16} style={{ flexShrink: 0 }} />
+          <span>Instant coach works offline now — tap here to link 1TB Drive for Mac sync!</span>
+        </button>
+      )}
+
+      {/* Mode Switch: Instant Coach vs Modify App on Mac */}
       <div style={{ display: 'flex', gap: 8 }}>
         <button
           type="button"
@@ -84,7 +139,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           style={{ flex: 1 }}
           onClick={() => setActionType('coach')}
         >
-          <Sparkles size={13} /> Gym / Food Coach
+          <Sparkles size={13} /> Instant Gym / Food Coach
         </button>
         <button
           type="button"
@@ -92,8 +147,22 @@ export const ChatView: React.FC<ChatViewProps> = ({
           style={{ flex: 1 }}
           onClick={() => setActionType('app_edit')}
         >
-          <Wrench size={13} /> Modify App Code
+          <Wrench size={13} /> Edit App on Mac
         </button>
+      </div>
+
+      {/* Quick 1-Tap Prompt Pills */}
+      <div className="rf-ex-strip">
+        {QUICK_PROMPTS.map((q) => (
+          <button
+            key={q}
+            type="button"
+            className="rf-ex-chip"
+            onClick={() => submitText(q, 'coach')}
+          >
+            {q}
+          </button>
+        ))}
       </div>
 
       {/* Chat Thread */}
@@ -111,7 +180,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <div className={`rf-bubble ${isCoach ? 'coach' : 'user'}`}>
                 {!isCoach && msg.actionType === 'app_edit' && (
                   <div style={{ fontSize: 10.5, fontWeight: 800, marginBottom: 3 }}>
-                    🛠 APP UPDATE REQUEST
+                    🛠 MAC APP UPDATE REQUEST
                   </div>
                 )}
                 <div>{msg.text}</div>
@@ -133,7 +202,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   </span>
                   {!isCoach && msg.status === 'pending' && (
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                      · <Clock size={10} /> Synced to Drive · waiting for Mac
+                      · <Clock size={10} /> Queued in Drive for Mac Antigravity
                     </span>
                   )}
                 </div>
@@ -148,7 +217,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           );
         })}
 
-        {/* Embedded Today's Plan Card in Coach Thread (Matches RepFuel Screenshot!) */}
+        {/* Embedded Today's Plan Summary Card */}
         <div
           className="rf-card"
           style={{
@@ -161,9 +230,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <Dumbbell size={16} color="var(--brand-dark)" />
             <div>
-              <div style={{ fontWeight: 800, fontSize: 13.5 }}>
-                {plan.focusTitle}
-              </div>
+              <div style={{ fontWeight: 800, fontSize: 13.5 }}>{plan.focusTitle}</div>
               <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
                 {plan.exercises.length} exercises · ~{plan.estimatedMinutes} min
               </div>
@@ -183,7 +250,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   fontSize: 12.5,
                 }}
               >
-                <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '68%' }}>
+                <strong
+                  style={{
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    maxWidth: '68%',
+                  }}
+                >
                   {ex.name}
                 </strong>
                 <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
@@ -204,13 +278,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
           className="rf-chat-input"
           placeholder={
             actionType === 'app_edit'
-              ? 'Tell Antigravity what to update in this app…'
+              ? 'Tell Antigravity what to change in this app…'
               : `Ask about ${mode === 'sahana' ? "Sahana's" : "Akash's"} workouts or food…`
           }
           value={input}
           onChange={(e) => setInput(e.target.value)}
         />
-        <button type="submit" className="rf-send-circle" disabled={sending || !input.trim()} aria-label="Send">
+        <button
+          type="submit"
+          className="rf-send-circle"
+          disabled={sending || !input.trim()}
+          aria-label="Send"
+        >
           <Send size={16} />
         </button>
       </form>

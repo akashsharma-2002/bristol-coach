@@ -24,6 +24,7 @@ import {
   sendChatMessageToDrive,
   syncAllFromDrive,
 } from './services/driveSync';
+import { generateInstantCoachReply } from './services/localCoach';
 import {
   AppTab,
   BudgetTier,
@@ -172,21 +173,52 @@ export default function App() {
   };
 
   const handleSendChat = async (text: string, actionType: 'coach' | 'app_edit') => {
-    const msg: ChatMessage = {
+    const nowIso = new Date().toISOString();
+    const isCoachMode = actionType === 'coach';
+
+    const userMsg: ChatMessage = {
       id: `msg-${Date.now()}`,
       sender: mode,
       mode,
       text,
-      timestamp: new Date().toISOString(),
-      status: 'pending',
+      timestamp: nowIso,
+      status: isCoachMode ? 'replied' : 'pending',
       actionType,
     };
 
-    setChatDoc((prev) => ({ messages: [...prev.messages, msg] }));
-    const res = await sendChatMessageToDrive(settings, msg);
+    if (isCoachMode) {
+      const replyText = generateInstantCoachReply(
+        text,
+        mode,
+        currentPlan,
+        todayLog,
+        currentLogsDoc.profile
+      );
+      const coachMsg: ChatMessage = {
+        id: `coach-${Date.now() + 1}`,
+        sender: 'coach',
+        mode,
+        text: replyText,
+        timestamp: new Date().toISOString(),
+        status: 'replied',
+        actionType: 'coach',
+      };
+
+      setChatDoc((prev) => ({ messages: [...prev.messages, userMsg, coachMsg] }));
+
+      if (settings.bridgeUrl) {
+        await sendChatMessageToDrive(settings, userMsg);
+        await sendChatMessageToDrive(settings, coachMsg);
+      }
+      return;
+    }
+
+    // App Edit mode -> queue pending message in Google Drive for Mac Antigravity automation
+    setChatDoc((prev) => ({ messages: [...prev.messages, userMsg] }));
+    const res = await sendChatMessageToDrive(settings, userMsg);
     if (res.ok && res.chat) {
       setChatDoc(res.chat);
-      showToast('Sent to Drive · Mac Antigravity will reply soon');
+      showToast('App change queued in Drive for Mac Antigravity ✓');
     } else if (res.error) {
       showToast(res.error);
     }
@@ -270,6 +302,7 @@ export default function App() {
               onClearDraft={() => setChatDraft('')}
               onSendMessage={handleSendChat}
               onRefreshChat={handleRefreshChat}
+              onOpenSettings={() => setShowSettings(true)}
             />
           )}
         </main>
