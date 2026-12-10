@@ -17,7 +17,7 @@ flowchart TB
     subgraph HOSTING["Free HTTPS Hosting (Auto-Deploys on Git Push)"]
         GH["GitHub Repo: akashsharma-2002/bristol-coach\n+ GitHub Actions (.github/workflows/deploy.yml)"]
         PAGES["Live PWA URL (Works on 5G Inside Gym)\nhttps://akashsharma-2002.github.io/bristol-coach/"]
-        MEDIA["Real Trainer HD Form Videos\n(Embedded Looping Machine Posture Demos)"]
+        MEDIA["Auto-Playing Looping Exercise GIFs\n(jsDelivr CDN Real Machine Form + Small YT Tip Link)"]
     end
 
     subgraph GDRIVE["Akash's 1TB Google Drive (Single Source of Truth)"]
@@ -57,7 +57,7 @@ flowchart TB
 ### A. During Your Workout at S R Bristol Fit (Real-Time Set-by-Set Tracking)
 1. Open the app from your iPhone Home Screen (`Akash` opens in **Iron Lab**, `Sahana` opens in **Studio**, or tap the small top-right **`Sahana` / `Akash`** pill to transform the entire UI instantly).
 2. Each exercise card shows:
-   - **Real trainer HD machine video** (verified real-person posture & full movement video embedded directly inline inside the exercise card — plays continuously in a loop right on iPhone Safari so you see exact seat setup, elbow/knee angles, and tempo!).
+   - **Auto-playing looping exercise GIF** (smooth continuous full-motion machine posture animation loaded directly via jsDelivr CDN with zero YouTube loading required, plus a small `YT Tip ↗` side pill for optional audio explanation).
    - **Set-by-set trainer table (`S1`, `S2`, `S3`)** with exact target weight (`kg`), reps, rest time (`s`), and per-set coaching cue.
 3. The moment you tap **`Mark ✓`** on a set:
    - The set turns green (`Done ✓`) with an exact timestamp.
@@ -167,7 +167,7 @@ All user progress lives in Akash's 1TB Google Drive inside a single folder:
 │   └── components/
 │       ├── TopBar.tsx               # Sticky glass header + iconic Sahana/Akash switch + Bell + Sync + Settings
 │       ├── WorkoutView.tsx          # Circular progress ring, 7-day roadmap, set-by-set logger & auto rest timer
-│       ├── ExerciseMotionDemo.tsx   # Embedded real-trainer HD looping machine posture video player
+│       ├── ExerciseMotionDemo.tsx   # Auto-playing looping real-machine form GIFs + small YT Tip side button
 │       ├── NutritionView.tsx        # Daily Eat/Avoid meals, macros, live water pace alert & hydration controls
 │       ├── BudgetView.tsx           # Akash + Sahana + Combined Bengaluru monthly ₹ cost breakdown
 │       ├── ChatView.tsx             # Live Phone <-> Drive <-> Mac Antigravity chat (Coach + App Edit modes)

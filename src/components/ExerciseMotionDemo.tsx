@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ExternalLink, Play, Video, X } from 'lucide-react';
+import React from 'react';
+import { ExternalLink, Sparkles } from 'lucide-react';
 import { MotionType } from '../types';
 
 interface ExerciseMotionDemoProps {
@@ -10,97 +10,84 @@ interface ExerciseMotionDemoProps {
   compact?: boolean;
 }
 
-interface VerifiedDemoVideo {
+const GIF_CDN = 'https://cdn.jsdelivr.net/gh/omercotkd/exercises-gifs@main/assets';
+
+interface VerifiedGifDemo {
+  gifId: string;
   youtubeId: string;
-  title: string;
-  coach: string;
-  isVerticalShort?: boolean;
+  label: string;
 }
 
-const VERIFIED_FORM_VIDEOS: Record<MotionType, VerifiedDemoVideo> = {
+const VERIFIED_GIF_DEMOS: Record<MotionType, VerifiedGifDemo> = {
   incline_walk: {
+    gifId: '3666',
     youtubeId: 'HwXYMPGjlUg',
-    title: 'Incline Treadmill Proper Posture',
-    coach: 'Shubham Gupta',
-    isVerticalShort: true,
+    label: 'Incline Treadmill Walk',
   },
   chest_press: {
+    gifId: '0577',
     youtubeId: 'Qu7-ceCvq7w',
-    title: 'The Perfect Machine Chest Press',
-    coach: 'DeltaBolic (Andrew Kwong)',
-    isVerticalShort: true,
+    label: 'Seated Chest Press Machine',
   },
   pec_fly: {
+    gifId: '0596',
     youtubeId: 'a9vQ_hwIksU',
-    title: 'The Perfect Pec Deck Fly',
-    coach: 'DeltaBolic (Andrew Kwong)',
-    isVerticalShort: true,
+    label: 'Seated Pec Deck Fly',
   },
   shoulder_press: {
+    gifId: '0603',
     youtubeId: 'Gkk-6q7Rq-s',
-    title: 'Machine Shoulder Press Form',
-    coach: 'DeltaBolic (Andrew Kwong)',
-    isVerticalShort: true,
+    label: 'Seated Shoulder Press Machine',
   },
   tricep_pushdown: {
+    gifId: '0200',
     youtubeId: '1FoWlRS2Edc',
-    title: 'Cable Tricep Rope Pushdown Form',
-    coach: 'DeltaBolic (Andrew Kwong)',
-    isVerticalShort: true,
+    label: 'Cable Rope Tricep Pushdown',
   },
   lateral_raise: {
+    gifId: '0334',
     youtubeId: 'Kl3LEzQ5Zqs',
-    title: 'Perfect Dumbbell Lateral Raise',
-    coach: 'DeltaBolic (Andrew Kwong)',
-    isVerticalShort: true,
+    label: 'Dumbbell Lateral Raise',
   },
   leg_press: {
+    gifId: '1463',
     youtubeId: 'EotSw18oR9w',
-    title: 'The Perfect Leg Press Form',
-    coach: 'DeltaBolic (Andrew Kwong)',
-    isVerticalShort: true,
+    label: '45° Leg Press Machine',
   },
   leg_curl: {
+    gifId: '0599',
     youtubeId: 'xdbEG3xGLI8',
-    title: 'Perfect Seated Leg Curl Setup',
-    coach: 'DeltaBolic (Andrew Kwong)',
-    isVerticalShort: true,
+    label: 'Seated Leg Curl Machine',
   },
   hip_abductor: {
+    gifId: '0597',
     youtubeId: 'tu4o4quPv2k',
-    title: 'Hip Abduction Machine Form',
-    coach: 'DeltaBolic (Andrew Kwong)',
-    isVerticalShort: true,
+    label: 'Seated Hip Abductor Machine',
   },
   goblet_squat: {
+    gifId: '1760',
     youtubeId: 'lRYBbchqxtI',
-    title: 'How to Do a Goblet Squat',
-    coach: 'SquatCouple',
-    isVerticalShort: true,
+    label: 'Dumbbell Goblet Squat',
   },
   glute_bridge: {
+    gifId: '3013',
     youtubeId: 'R6n608M3czU',
-    title: 'The Right Way to Do a Glute Bridge',
-    coach: 'Form Guide',
-    isVerticalShort: false,
+    label: 'Floor Glute Bridge',
   },
   lat_pulldown: {
+    gifId: '0150',
     youtubeId: 'bNmvKpJSWKM',
-    title: 'The Perfect Lat Pulldown',
-    coach: 'DeltaBolic (Andrew Kwong)',
-    isVerticalShort: true,
+    label: 'Cable Lat Pulldown',
   },
   seated_row: {
+    gifId: '0861',
     youtubeId: 'qD1WZ5pSuvk',
-    title: 'Seated Cable Row Form Tips',
-    coach: 'DeltaBolic (Andrew Kwong)',
-    isVerticalShort: true,
+    label: 'Seated Cable Row',
   },
   plank_core: {
+    gifId: '0464',
     youtubeId: 'UQ78pw0WNZI',
-    title: 'Proper Forearm Plank Posture',
-    coach: 'Active Annie',
-    isVerticalShort: true,
+    label: 'Forearm Plank Core',
   },
 };
 
@@ -111,98 +98,44 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
   tempoLabel,
   compact = false,
 }) => {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const video = VERIFIED_FORM_VIDEOS[motionType] || VERIFIED_FORM_VIDEOS.chest_press;
-
-  const posterUrl = `https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`;
-  const embedUrl = `https://www.youtube.com/embed/${video.youtubeId}?autoplay=1&playsinline=1&loop=1&playlist=${video.youtubeId}&rel=0&modestbranding=1`;
-  const watchUrl = `https://www.youtube.com/watch?v=${video.youtubeId}`;
+  const demo = VERIFIED_GIF_DEMOS[motionType] || VERIFIED_GIF_DEMOS.chest_press;
+  const gifUrl = `${GIF_CDN}/${demo.gifId}.gif`;
+  const youtubeUrl = `https://www.youtube.com/watch?v=${demo.youtubeId}`;
 
   return (
-    <div className={`motion-stage ${compact && !isPlaying ? 'is-compact' : ''}`}>
+    <div className={`motion-stage ${compact ? 'is-compact' : ''}`}>
       <div className="motion-stage-top">
         <span className="motion-badge">
-          <Video size={11} />
-          REAL MACHINE VIDEO
+          <span className="motion-live-dot" />
+          LIVE FORM GIF
         </span>
         <span className="motion-muscle">{muscleGroup}</span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          <a
-            href={watchUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="motion-video-link"
-            onClick={(e) => e.stopPropagation()}
-            title="Open full video on YouTube"
-          >
-            <span>YouTube</span>
-            <ExternalLink size={10} />
-          </a>
-          {isPlaying && (
-            <button
-              type="button"
-              className="motion-play-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsPlaying(false);
-              }}
-              aria-label="Close video player"
-              title="Close video"
-            >
-              <X size={12} />
-            </button>
-          )}
-        </div>
+        <a
+          href={youtubeUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="motion-video-link"
+          onClick={(e) => e.stopPropagation()}
+          title="Optional full YouTube audio walkthrough"
+        >
+          <span>YT Tip</span>
+          <ExternalLink size={10} />
+        </a>
       </div>
 
-      {isPlaying ? (
-        <div
-          className={`real-video-frame-wrap ${video.isVerticalShort ? 'is-vertical' : ''}`}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <iframe
-            src={embedUrl}
-            title={`${exerciseName} real posture demonstration`}
-            className="real-video-iframe"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-          />
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="real-photo-viewport video-poster-btn"
-          onClick={(e) => {
-            e.stopPropagation();
-            setIsPlaying(true);
-          }}
-          aria-label={`Play real trainer form video for ${exerciseName}`}
-        >
-          <img
-            src={posterUrl}
-            alt={`${exerciseName} real machine demonstration preview`}
-            loading="lazy"
-            className="real-demo-img is-active"
-          />
-          <div className="real-photo-scrim" />
-
-          <div className="video-play-center">
-            <span className="video-play-circle">
-              <Play size={22} fill="currentColor" style={{ marginLeft: 2 }} />
-            </span>
-            <span className="video-play-caption">Tap to Watch Proper Posture</span>
-          </div>
-
-          <div className="real-phase-pill">
-            <span className="phase-step">HD LOOP</span>
-            <span>{video.coach}</span>
-          </div>
-        </button>
-      )}
+      <div className="gif-studio-viewport">
+        <img
+          src={gifUrl}
+          alt={`${exerciseName} animated form demonstration`}
+          loading="lazy"
+          className="gif-demo-img"
+        />
+      </div>
 
       <div className="motion-stage-bottom">
-        <span className="motion-tempo">
-          {tempoLabel} · {video.title}
+        <span className="motion-tempo" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          <Sparkles size={11} color="var(--accent)" />
+          {tempoLabel}
         </span>
       </div>
     </div>
