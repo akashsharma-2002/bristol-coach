@@ -90,6 +90,14 @@ export function generateInstantCoachReply(
       : `Totally fine, Akash! One heavy meal won’t derail your 84 kg recomp. Non-Veg dinner reset:\n\n• Skip rice/roti tonight: 180g grilled chicken breast (or 5 egg whites + 1 whole egg bhurji) + big cucumber-onion salad.\n• Add +500 ml water + a 15-min post-dinner walk.\n• Back to normal Day ${plan.dayNumber + 1} fuel tomorrow!`;
   }
 
+  // 6b. Home cook / what to tell cook / didi / shared kitchen
+  if (q.includes('cook') || q.includes('didi') || q.includes('aunty') || q.includes('kitchen') || q.includes('home food') || q.includes('household')) {
+    const brief = plan.nutrition.cookBrief;
+    if (brief) {
+      return `Here’s the exact **Shared Home Cook Plan** for today (1 kitchen for both of you!):\n\n☀️ Morning (Breakfast + Lunch):\n${brief.morningVisit}\n\n🌙 Evening (Dinner):\n${brief.eveningVisit}\n\n⚡ What ${name} handles on the side (5 mins):\n${brief.youHandleSummary}\n\nOpen the **Eat** tab to copy this in 1 tap or view the **7-Day Home Food Variety** rotation (Rajma, Chole, Idli-Sambar, Poha, Soya-Matar, Khichdi & Home Chicken Curry)!`;
+    }
+  }
+
   // 7. Food / diet / paneer / eggs / chicken / protein / calories
   if (q.includes('eat') || q.includes('food') || q.includes('meal') || q.includes('diet') || q.includes('protein') || q.includes('calorie') || q.includes('dinner') || q.includes('lunch') || q.includes('breakfast') || q.includes('paneer') || q.includes('chicken') || q.includes('egg') || q.includes('soya') || q.includes('whey')) {
     const pendingMeals = plan.nutrition.eatToday.filter((m) => !eatenSet.has(m.id));

@@ -62,8 +62,17 @@ export interface MealItem {
   slot: string;
   title: string;
   details: string;
+  cookMakes?: string;
+  youHandle?: string;
   proteinG: number;
   calories: number;
+}
+
+export interface CookDailyBrief {
+  morningVisit: string;
+  eveningVisit: string;
+  goldenRules: string[];
+  youHandleSummary: string;
 }
 
 export interface DailyPlan {
@@ -90,6 +99,7 @@ export interface DailyPlan {
     targetFatG: number;
     waterTargetLiters: number;
     dailyCostEstimateInr: number;
+    cookBrief?: CookDailyBrief;
     eatToday: MealItem[];
     avoidToday: string[];
   };

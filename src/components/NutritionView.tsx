@@ -1,15 +1,22 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Ban,
   BellRing,
+  CalendarDays,
   Check,
+  ChefHat,
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
+  Copy,
   Droplets,
   Flame,
   Leaf,
   Plus,
   User,
+  Zap,
 } from 'lucide-react';
+import { WEEKLY_HOME_COOK_MENU } from '../data/homeCookMenu';
 import { getWaterPaceStatus } from '../services/reminders';
 import { DailyLogEntry, DailyPlan, UserMode } from '../types';
 
@@ -25,10 +32,10 @@ interface NutritionViewProps {
 function getMealEmoji(slot: string, isVeg: boolean): string {
   const s = slot.toLowerCase();
   if (s.includes('pre')) return '🍌';
-  if (s.includes('breakfast')) return isVeg ? '🥣' : '🍳';
-  if (s.includes('lunch')) return isVeg ? '🍛' : '🍗';
+  if (s.includes('breakfast')) return '🥞';
+  if (s.includes('lunch')) return isVeg ? '🍛' : '🍲';
   if (s.includes('snack')) return '🥤';
-  return isVeg ? '🥗' : '🍲';
+  return isVeg ? '🥗' : '🍛';
 }
 
 export const NutritionView: React.FC<NutritionViewProps> = ({
@@ -39,6 +46,10 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
   onUpdateLog,
   onOpenReminders,
 }) => {
+  const [cookCardOpen, setCookCardOpen] = useState(true);
+  const [weeklyOpen, setWeeklyOpen] = useState(false);
+  const [copiedCook, setCopiedCook] = useState(false);
+
   const { nutrition } = plan;
   const completedSet = new Set(todayLog.completedMeals);
 
@@ -80,10 +91,25 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
     );
   };
 
+  const handleCopyCookList = async () => {
+    if (!nutrition.cookBrief) return;
+    const text = `Today's Home Cook Menu (Akash & Sahana):\n\nMorning (Breakfast + Lunch):\n${nutrition.cookBrief.morningVisit}\n\nEvening (Dinner):\n${nutrition.cookBrief.eveningVisit}\n\nNotes:\n- ${nutrition.cookBrief.goldenRules.join('\n- ')}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCook(true);
+      window.setTimeout(() => setCopiedCook(false), 2200);
+    } catch {
+      // clipboard fallback
+    }
+  };
+
   return (
     <>
       <div>
         <h1 className="rf-page-title">Today&apos;s fuel</h1>
+        <p className="rf-page-sub" style={{ fontSize: 13.5 }}>
+          Shared home-cooked base + quick 5-min protein add-ons
+        </p>
       </div>
 
       {/* Akash / Sahana Switcher */}
@@ -104,21 +130,21 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
         </button>
       </div>
 
-      {/* Diet Preference Pills (Matches RepFuel Mockup!) */}
+      {/* Diet Preference Pills */}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
         <span
           className={`rf-pill ${mode === 'akash' ? 'rf-pill-tint' : 'rf-pill-soft'}`}
           onClick={() => onSelectMode('akash')}
           style={{ cursor: 'pointer' }}
         >
-          <Flame size={12} /> Akash: Non-veg
+          <Flame size={12} /> Akash: Non-veg · 155g P
         </span>
         <span
           className={`rf-pill ${mode === 'sahana' ? 'rf-pill-tint' : 'rf-pill-soft'}`}
           onClick={() => onSelectMode('sahana')}
           style={{ cursor: 'pointer' }}
         >
-          <Leaf size={12} /> Sahana: Vegetarian
+          <Leaf size={12} /> Sahana: Veg · 92g P
         </span>
       </div>
 
@@ -173,7 +199,70 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
         </div>
       </section>
 
-      {/* Clean Tap-to-Complete Meal List */}
+      {/* Tell Your Home Cook Today Card (Shared Kitchen + Self Side) */}
+      {nutrition.cookBrief && (
+        <section className="rf-learn-card">
+          <button
+            type="button"
+            className="rf-learn-header"
+            onClick={() => setCookCardOpen((v) => !v)}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <ChefHat size={18} />
+              What to tell your home cook today
+            </span>
+            {cookCardOpen ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+          </button>
+
+          {cookCardOpen && (
+            <div className="rf-learn-body" style={{ gap: 10 }}>
+              <div style={{ fontSize: 12.5, lineHeight: 1.48 }}>
+                <strong style={{ color: 'var(--brand-dark)', display: 'block', marginBottom: 2 }}>
+                  ☀️ Morning Visit (Breakfast + Lunch — Shared Base)
+                </strong>
+                <span style={{ color: 'var(--text-secondary)' }}>{nutrition.cookBrief.morningVisit}</span>
+              </div>
+
+              <div style={{ fontSize: 12.5, lineHeight: 1.48 }}>
+                <strong style={{ color: 'var(--brand-dark)', display: 'block', marginBottom: 2 }}>
+                  🌙 Evening Visit (Dinner — Shared Base)
+                </strong>
+                <span style={{ color: 'var(--text-secondary)' }}>{nutrition.cookBrief.eveningVisit}</span>
+              </div>
+
+              <div
+                style={{
+                  background: 'var(--bg-tint)',
+                  borderRadius: 13,
+                  padding: '9px 11px',
+                  fontSize: 12.5,
+                  lineHeight: 1.45,
+                }}
+              >
+                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginBottom: 2 }}>
+                  <Zap size={13} color="var(--brand-dark)" /> What {mode === 'sahana' ? 'Sahana handles' : 'Akash handles'} on the side (5 mins):
+                </strong>
+                <div style={{ color: 'var(--text-secondary)' }}>{nutrition.cookBrief.youHandleSummary}</div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {nutrition.cookBrief.goldenRules.map((rule, i) => (
+                  <div key={i} style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
+                    ✓ {rule}
+                  </div>
+                ))}
+              </div>
+
+              <button type="button" className="rf-btn-soft" onClick={handleCopyCookList} style={{ alignSelf: 'flex-start' }}>
+                <Copy size={13} />
+                {copiedCook ? 'Copied for WhatsApp / Cook ✓' : 'Copy instructions for cook'}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Clean Tap-to-Complete Meal List (Split by Cook vs Self Side) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
         {nutrition.eatToday.map((meal) => {
           const done = completedSet.has(meal.id);
@@ -184,33 +273,101 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
               onClick={() => toggleMeal(meal.id)}
               role="button"
               tabIndex={0}
+              style={{ alignItems: 'flex-start' }}
             >
-              <div className="rf-meal-thumb">
-                {done ? <Check size={22} color="var(--brand-dark)" strokeWidth={3} /> : getMealEmoji(meal.slot, nutrition.dietType === 'veg')}
+              <div className="rf-meal-thumb" style={{ marginTop: 2 }}>
+                {done ? (
+                  <Check size={22} color="var(--brand-dark)" strokeWidth={3} />
+                ) : (
+                  getMealEmoji(meal.slot, nutrition.dietType === 'veg')
+                )}
               </div>
 
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' }}>
                   {meal.slot.split(' (')[0]} · {meal.proteinG}g protein
                 </div>
-                <div style={{ fontSize: 14.5, fontWeight: 800, lineHeight: 1.25, marginTop: 1 }}>
+                <div style={{ fontSize: 14.5, fontWeight: 800, lineHeight: 1.25, marginTop: 2 }}>
                   {meal.title}
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-                  {meal.details}
-                </div>
+
+                {meal.cookMakes && (
+                  <div style={{ fontSize: 11.5, color: 'var(--brand-dark)', marginTop: 5, fontWeight: 600 }}>
+                    👩‍🍳 Cook: <span style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{meal.cookMakes}</span>
+                  </div>
+                )}
+
+                {meal.youHandle && (
+                  <div style={{ fontSize: 11.5, color: 'var(--accent-deep)', marginTop: 3, fontWeight: 700 }}>
+                    ⚡ Your side: <span style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{meal.youHandle}</span>
+                  </div>
+                )}
+
+                {!meal.cookMakes && !meal.youHandle && (
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                    {meal.details}
+                  </div>
+                )}
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>
-                <span className="mono" style={{ fontSize: 13, fontWeight: 700 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0, marginTop: 2 }}>
+                <span className="mono" style={{ fontSize: 12.5, fontWeight: 700 }}>
                   {meal.calories} kcal
                 </span>
-                <ChevronRight size={15} color="var(--text-muted)" />
+                <ChevronRight size={14} color="var(--text-muted)" />
               </div>
             </div>
           );
         })}
       </div>
+
+      {/* 7-Day Shared Indian Home Food Variety Rotation (Never Boring!) */}
+      <section className="rf-learn-card">
+        <button
+          type="button"
+          className="rf-learn-header"
+          onClick={() => setWeeklyOpen((v) => !v)}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <CalendarDays size={17} />
+            7-Day Home Food Variety (No Daily Repetition)
+          </span>
+          {weeklyOpen ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+        </button>
+
+        {weeklyOpen && (
+          <div className="rf-learn-body" style={{ gap: 10 }}>
+            {WEEKLY_HOME_COOK_MENU.map((d) => (
+              <div
+                key={d.day}
+                style={{
+                  paddingBottom: 10,
+                  borderBottom: '1px solid var(--border-subtle)',
+                  fontSize: 12,
+                  lineHeight: 1.45,
+                }}
+              >
+                <div style={{ fontWeight: 800, color: 'var(--brand-dark)', marginBottom: 3 }}>
+                  {d.day}
+                </div>
+                <div>
+                  <strong>👩‍🍳 Breakfast:</strong> {d.breakfastCook}
+                </div>
+                <div>
+                  <strong>👩‍🍳 Lunch:</strong> {d.lunchCook}
+                </div>
+                <div>
+                  <strong>👩‍🍳 Dinner:</strong> {d.dinnerCook}
+                </div>
+                <div style={{ color: 'var(--text-secondary)', marginTop: 3 }}>
+                  <strong>⚡ {mode === 'sahana' ? 'Sahana side' : 'Akash side'}:</strong>{' '}
+                  {mode === 'sahana' ? d.sahanaSide : d.akashSide}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Hydration Bar (BCA Priority for Sahana!) */}
       <section className="rf-card" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -234,7 +391,12 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="rf-btn-primary" style={{ flex: 2, padding: '10px 14px', fontSize: 13 }} onClick={() => adjustWater(0.25)}>
+          <button
+            type="button"
+            className="rf-btn-primary"
+            style={{ flex: 2, padding: '10px 14px', fontSize: 13 }}
+            onClick={() => adjustWater(0.25)}
+          >
             <Plus size={14} /> 250 ml
           </button>
           <button type="button" className="rf-btn-soft" style={{ flex: 1 }} onClick={() => adjustWater(0.5)}>

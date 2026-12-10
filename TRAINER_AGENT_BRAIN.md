@@ -49,7 +49,16 @@ Never jump a Week 1 beginner straight into heavy lifting or body-part isolation 
 
 ---
 
-## 3. Daily Decision Rules for Automations
+## 3. Shared Home Cook Kitchen Rules (Akash & Sahana Live Together!)
+* **NEVER prescribe boring dry "grilled chicken + plain paneer" every single day.**
+* A **home cook (didi)** visits in the morning (Breakfast + Lunch) and evening (Dinner) for BOTH Akash (Non-Veg) and Sahana (Veg).
+* **Always structure EVERY day's `nutrition` with `cookBrief` (`morningVisit`, `eveningVisit`, `goldenRules`, `youHandleSummary`) and per-meal `cookMakes` + `youHandle`:**
+  1. **One Shared Indian Home Base (Cook Makes):** Rotate real tasty Indian household foods across the week — Moong/Besan Chilla, Poha, Idli/Ragi Dosa + Sambar, Dalia/Oats Upma, stuffed paratha (1 tsp ghee), Thick Toor/Moong/Masoor Dal, Rajma, Chole, Black Chana, Soya-Matar, Kadhi (no-fry), Khichdi, seasonal Sabzis (Bhindi, Palak, Lauki, Beans, Gobhi), Phulkas, Rice, Salad. Ask cook for **max 1 tsp oil per dish** & **thick dal**.
+  2. **Quick 5-Min Self Side Add-Ons (User Handles):**
+     - **Akash (155g P · 2,180 kcal):** Electric egg boiler (4 eggs AM), 1 scoop whey (5 PM), and homestyle low-oil chicken/egg curry (cook makes 3–4×/wk) OR 8-min air-fry/tawa chicken/fish on veg days + curd.
+     - **Sahana (92g Veg P · 1,420 kcal):** 1 scoop whey/plant protein in toned milk (AM — hits 28–30g protein + calcium for Low 1.7 kg Bone Mass!), 1 bowl Nandini curd/Greek yogurt, and rotating soya chunks / sprouts / tofu / low-fat paneer tossed into home sabzi/dal!
+
+## 4. Daily Decision Rules for Automations
 1. **If `soreness === "high"` or `rpe >= 9`:** Prescribe a **Mobility, Stretching, Light 20-min Walk & Steam/Sauna Recovery Day** instead of lifting.
 2. **If `completedMeals` shows low protein (<65% target):** Gently highlight 2 easy Indian high-protein fixes in tomorrow's `coachNote` (Non-Veg for Akash, Veg for Sahana).
 3. **If `waterLiters` is below 70% of target (especially Sahana < 2.2L):** Remind them right at the top of tomorrow's `coachNote`.
