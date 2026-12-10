@@ -32,6 +32,7 @@ const VERIFIED_DEMOS: Record<MotionType, VerifiedDemoAsset> = {
     label: 'Seated Chest Press Machine',
   },
   pec_fly: {
+    veoMp4: './videos/pec_fly.mp4',
     gifId: '0596',
     youtubeId: 'a9vQ_hwIksU',
     label: 'Seated Pec Deck Fly',
@@ -43,11 +44,13 @@ const VERIFIED_DEMOS: Record<MotionType, VerifiedDemoAsset> = {
     label: 'Seated Shoulder Press Machine',
   },
   tricep_pushdown: {
+    veoMp4: './videos/tricep_pushdown.mp4',
     gifId: '0200',
     youtubeId: '1FoWlRS2Edc',
     label: 'Cable Rope Tricep Pushdown',
   },
   lateral_raise: {
+    veoMp4: './videos/lateral_raise.mp4',
     gifId: '0334',
     youtubeId: 'Kl3LEzQ5Zqs',
     label: 'Dumbbell Lateral Raise',
@@ -65,6 +68,7 @@ const VERIFIED_DEMOS: Record<MotionType, VerifiedDemoAsset> = {
     label: 'Seated Leg Curl Machine',
   },
   hip_abductor: {
+    veoMp4: './videos/hip_abductor.mp4',
     gifId: '0597',
     youtubeId: 'tu4o4quPv2k',
     label: 'Seated Hip Abductor Machine',
