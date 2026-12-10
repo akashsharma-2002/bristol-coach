@@ -37,9 +37,11 @@ export function generateInstantCoachReply(
     return `Stretching & mobility are your #1 priority in Week 1, ${name}!\n\n• Warm-Up (${dyn?.reps || '7 min'}): ${dyn?.setPlan?.[0]?.targetReps || 'Cat-Cows, Arm Circles, Wall Slides, Hip Openers, Leg Swings'} — smooth, zero bouncing.\n• Cooldown (${stat?.reps || '9 min'}): ${stat?.setPlan?.[0]?.targetReps || 'Doorway Chest, Hip Flexor, Figure-4 Glute, Hamstring, Child’s Pose'} — hold 35–40s each with slow 6-sec exhales.\n\nNever skip these — they unlock stiff joints and cut next-day soreness in half!`;
   }
 
-  // 2. Why full body vs upper/lower split / Week 1-4 roadmap
-  if (q.includes('split') || q.includes('full body') || q.includes('upper') || q.includes('lower') || q.includes('week') || q.includes('heavy') || q.includes('progress')) {
-    return `Here’s our Certified Trainer 4-Week Ramp-Up for ${name}:\n\n• Week 1 (Now · Days 1–7): Mobility & stretching FIRST + 4 ultra-light full-body patterns (ONLY 2 sets, RPE 5–6). Purpose: test sleep, joint comfort & DOMS recovery safely!\n• Week 2 (Days 8–14): Stay Full-Body, graduate to 3 light sets once Week 1 soreness stays mild.\n• Week 3 (Days 15–21): Transition to a proper Upper / Lower Split once tendons & form are proven.\n• Week 4+: Structured progressive overload (+2.5–5 kg when clean).`;
+  // 2. Why full body vs upper/lower split / Week 1-4 roadmap / aesthetic vs fit & active
+  if (q.includes('split') || q.includes('full body') || q.includes('upper') || q.includes('lower') || q.includes('week') || q.includes('heavy') || q.includes('progress') || q.includes('aesthetic') || q.includes('active')) {
+    return isSahana
+      ? `Your plan is built specifically to **stay fit, toned, and active — NEVER heavy!**:\n\n• Every session stays light & feel-good (35–40 min): gentle walk, mobility flow, 2–3 light toning sets (5–15 kg max, RPE 5–6), core & relaxing stretches.\n• Combined with 3.1L water + 92g veg home food/sides, you’ll naturally feel more energetic, strengthen bone health & stay active effortlessly!`
+      : `Here’s your **Aesthetic Body (V-Taper) 4-Week Ramp-Up**, Akash:\n\n• Week 1 (Now · Days 1–7): Mobility & stretching FIRST + light 2-set Aesthetic Full-Body (Chest Press, Wide Row, Side Lateral Raises for shoulder width, Squat, Core) to test recovery safely.\n• Week 2 (Days 8–14): Aesthetic Full-Body graduated to 3 sets.\n• Week 3+ (Days 15+): Aesthetic Upper/Lower & V-Taper Hypertrophy Split focusing on broad side delts, upper chest, wide lats, sculpted arms & lean waist (84 → 77 kg)!`;
   }
 
   // 3. Soreness / pain / DOMS / skip gym / tired / rest day

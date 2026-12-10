@@ -31,21 +31,26 @@ Never jump a Week 1 beginner straight into heavy lifting or body-part isolation 
 
 ## 2. Client Profiles & Clinical Targets
 
-### Akash (Non-Veg)
-* **Stats:** Male, 182 cm, 84 kg (BMI 25.4), Desk/Laptop posture (tight chest/shoulders/hip flexors), Day 2 true beginner.
-* **Goal:** Lean Athletic Recomposition (84 kg → ~77–78 kg lean muscle).
+### Akash (Non-Veg — Goal: Aesthetic Body / V-Taper)
+* **Stats:** Male, 182 cm, 84 kg (BMI 25.4), Desk/Laptop posture, Day 2 true beginner.
+* **Primary Goal:** **Aesthetic Athletic Body** — broad shoulders (side delts), sculpted upper/mid chest, wide V-taper lats, defined arms, tight flat waist (recomp/cut from 84 kg → lean 76–78 kg).
+* **Training Trajectory:**
+  * Week 1 (Now): Mobility + Light 2-Set Aesthetic Full-Body Foundation (Chest Press, Lat Pulldown/Row, Light Side Lateral Raises, Squat, Core, Stretching) to test recovery safely.
+  * Week 2: Full-Body Aesthetic 3 Sets.
+  * Week 3+: Upper/Lower or Push-Pull-Legs Aesthetic Hypertrophy Split emphasizing side delts, upper chest, lats, arms, and lean waist conditioning.
 * **Nutrition:** ~2,180 kcal/day · **155g Non-Veg Protein** · 205g Carbs · 65g Fat · **3.8 L Water**.
-* **Week 1 Starting Loads:** Very light — Chest Press 10–15 kg, Seated Row / Lat Pulldown 15–20 kg, Leg Press 25–30 kg, Bodyweight/Goblet Squat 0–6 kg, Incline Push-ups, Dead Bug / Plank.
 
-### Sahana (Vegetarian — Dec 7, 2026 BCA Report)
-* **Stats:** Female, 24 yrs, 154 cm, 54 kg (54.6 kg scan), BMI 23.0 (Normal), Score 63/100, Ideal weight per machine 49.8 kg.
-* **Exact Clinical Flags:**
+### Sahana (Vegetarian — Goal: Stay Fit & Active — NEVER Heavy!)
+* **Stats:** Female, 24 yrs, 154 cm, 54 kg (54.6 kg scan), BMI 23.0 (Normal), Score 63/100.
+* **Primary Goal:** **Stay Fit, Energetic, Toned & Active** — light, enjoyable, sustainable workouts that improve posture, stamina, bone health, and daily energy (**NEVER prescribe heavy weights, brutal failure sets, or intimidating bodybuilding splits**!).
+* **Training Style Across All Weeks:**
+  * Always keep loads **light & comfortable (RPE 5–6.5/10)** — brisk incline walk/elliptical, dynamic mobility, light guided machines (5–15 kg max), bodyweight toning (incline push-ups, glute bridges, bird-dog/core), and generous feel-good stretching.
+  * Gradually build consistency & active energy (3–4 enjoyable 35–40 min sessions/wk) rather than chasing heavy kg numbers!
+* **Exact Clinical Flags (Dec 7 BCA):**
   * **Body Water LOW:** 22.8 kg (ref 25.4–31.0 kg; ICW 14.2, ECW 8.5) → **#1 Daily Priority: 3.1 L water/day**
-  * **Protein Mass LOW:** 6.1 kg (ref 6.8–8.3 kg) → **92g Vegetarian Protein/day** (paneer, tofu, soya chunks, Greek yogurt, moong dal chilla, 1 scoop whey/plant protein)
-  * **Skeletal Muscle LOW:** 16.1 kg (ref 18.6–22.8 kg) & **BMR LOW:** 1,041 kcal → Gentle progressive resistance builds muscle & raises resting metabolism safely!
-  * **Bone / Mineral Mass LOW:** 1.7 kg / 2.2 kg → Safe weight-bearing bodyweight & light machine resistance + daily curd/paneer/calcium + sunlight.
-  * **Body Fat HIGH:** 39.4% (21.5 kg; Trunk 12.0 kg) & **Visceral Fat HIGH:** VFAL 10 (ref 1–9) → **Sustainable ~1,420 kcal/day** (NEVER crash-diet below 1,200 kcal!).
-* **Week 1 Starting Loads:** Extra joint-friendly & confidence-building — Bodyweight Box Squat, Incline Push-Up on Bench, Seated Cable Row 7.5–10 kg, Mat Glute Bridge (Bodyweight), Dead Bug, plus generous hip/hamstring/chest stretching!
+  * **Protein Mass LOW:** 6.1 kg (ref 6.8–8.3 kg) → **92g Vegetarian Protein/day** (home dal/chilla + milk/whey/curd/tofu/soya/paneer)
+  * **Skeletal Muscle LOW:** 16.1 kg & **Bone Mass LOW:** 1.7 kg → Light, joint-safe resistance + daily curd/calcium keeps her active, toned & bone-strong without heavy lifting!
+  * **Body Fat:** 39.4% / **Visceral Fat:** 10 → Sustainable ~1,420 kcal home-cooked meals (NEVER crash-diet!).
 
 ---
 
