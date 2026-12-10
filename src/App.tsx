@@ -168,7 +168,18 @@ export default function App() {
   };
 
   const handleChangeBudgetTier = (tier: BudgetTier) => {
-    handleSaveProfile({ ...currentLogsDoc.profile, budgetTier: tier });
+    // Update both profiles' selected grocery tier so Budget & Eat stay seamlessly synced for the shared household!
+    const nextAkash = { ...akashLogs.profile, budgetTier: tier };
+    const nextSahana = { ...sahanaLogs.profile, budgetTier: tier };
+    setAkashLogs((prev) => ({ ...prev, profile: nextAkash }));
+    setSahanaLogs((prev) => ({ ...prev, profile: nextSahana }));
+    const activeNextProfile = mode === 'sahana' ? nextSahana : nextAkash;
+    pushDailyLogToDrive(settings, mode, todayLog, activeNextProfile);
+    showToast(
+      `Switched Eat & Budget to ${
+        tier === 'budget' ? 'Smart Budget (No Whey)' : tier === 'balanced' ? 'Balanced (+Whey)' : 'Zero-Prep Premium'
+      } ✓`
+    );
   };
 
   const handleSendChat = async (text: string, actionType: 'coach' | 'app_edit') => {
@@ -255,8 +266,10 @@ export default function App() {
             <NutritionView
               mode={mode}
               plan={currentPlan}
+              selectedTier={currentLogsDoc.profile.budgetTier || 'balanced'}
               todayLog={todayLog}
               onSelectMode={handleSelectMode}
+              onChangeTier={handleChangeBudgetTier}
               onUpdateLog={handleUpdateTodayLog}
               onOpenReminders={() => setShowReminders(true)}
             />

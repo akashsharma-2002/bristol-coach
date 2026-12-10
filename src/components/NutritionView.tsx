@@ -17,14 +17,17 @@ import {
   Zap,
 } from 'lucide-react';
 import { WEEKLY_HOME_COOK_MENU } from '../data/homeCookMenu';
+import { TIERED_NUTRITION } from '../data/tieredNutrition';
 import { getWaterPaceStatus } from '../services/reminders';
-import { DailyLogEntry, DailyPlan, UserMode } from '../types';
+import { BudgetTier, DailyLogEntry, DailyPlan, UserMode } from '../types';
 
 interface NutritionViewProps {
   mode: UserMode;
   plan: DailyPlan;
+  selectedTier: BudgetTier;
   todayLog: DailyLogEntry;
   onSelectMode: (mode: UserMode) => void;
+  onChangeTier: (tier: BudgetTier) => void;
   onUpdateLog: (updated: DailyLogEntry, pushToCloud?: boolean) => void;
   onOpenReminders: () => void;
 }
@@ -41,8 +44,10 @@ function getMealEmoji(slot: string, isVeg: boolean): string {
 export const NutritionView: React.FC<NutritionViewProps> = ({
   mode,
   plan,
+  selectedTier,
   todayLog,
   onSelectMode,
+  onChangeTier,
   onUpdateLog,
   onOpenReminders,
 }) => {
@@ -50,7 +55,13 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
   const [weeklyOpen, setWeeklyOpen] = useState(false);
   const [copiedCook, setCopiedCook] = useState(false);
 
-  const { nutrition } = plan;
+  const tierBundle = TIERED_NUTRITION[mode][selectedTier];
+  const nutrition = {
+    ...plan.nutrition,
+    dailyCostEstimateInr: tierBundle.dailyCostEstimateInr,
+    cookBrief: tierBundle.cookBrief,
+    eatToday: tierBundle.eatToday,
+  };
   const completedSet = new Set(todayLog.completedMeals);
 
   const eatenProtein = nutrition.eatToday
@@ -131,7 +142,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
       </div>
 
       {/* Diet Preference Pills */}
-      <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
         <span
           className={`rf-pill ${mode === 'akash' ? 'rf-pill-tint' : 'rf-pill-soft'}`}
           onClick={() => onSelectMode('akash')}
@@ -146,6 +157,41 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
         >
           <Leaf size={12} /> Sahana: Veg · 92g P
         </span>
+      </div>
+
+      {/* Synced Budget Tier Selector (Directly updates meals & cook brief!) */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, 1fr)',
+          gap: 6,
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 999,
+          padding: 4,
+        }}
+      >
+        {(
+          [
+            { id: 'budget', label: 'Budget' },
+            { id: 'balanced', label: 'Balanced' },
+            { id: 'premium', label: 'Premium' },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={`rf-mode-btn ${selectedTier === t.id ? 'active' : ''}`}
+            style={{ padding: '6px 8px', fontSize: 12 }}
+            onClick={() => onChangeTier(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ textAlign: 'center', fontSize: 11.5, fontWeight: 700, color: 'var(--text-secondary)', marginTop: -6 }}>
+        {tierBundle.tierLabel} · ~₹{nutrition.dailyCostEstimateInr}/day
       </div>
 
       {/* Clean Calorie & Macro Progress Card */}

@@ -57,6 +57,10 @@ Never jump a Week 1 beginner straight into heavy lifting or body-part isolation 
 ## 3. Shared Home Cook Kitchen Rules (Akash & Sahana Live Together!)
 * **NEVER prescribe boring dry "grilled chicken + plain paneer" every single day.**
 * A **home cook (didi)** visits in the morning (Breakfast + Lunch) and evening (Dinner) for BOTH Akash (Non-Veg) and Sahana (Veg).
+* **Respect `profile.budgetTier` (`budget` | `balanced` | `premium`):**
+  * `budget`: Whole Indian foods ONLY — ZERO whey protein (local eggs, local chicken, Nutrela soya chunks, Nandini paneer/curd, sprouts).
+  * `balanced`: Shared home food + 1 scoop whey/plant protein + curd/Greek yogurt + tofu/paneer/chicken.
+  * `premium`: Doorstep Licious/FreshToHome trimmed chicken/fish, Milky Mist high-protein paneer, organic tofu, Epigamia Skyr, isolate whey & exotic veggies/berries.
 * **Always structure EVERY day's `nutrition` with `cookBrief` (`morningVisit`, `eveningVisit`, `goldenRules`, `youHandleSummary`) and per-meal `cookMakes` + `youHandle`:**
   1. **One Shared Indian Home Base (Cook Makes):** Rotate real tasty Indian household foods across the week — Moong/Besan Chilla, Poha, Idli/Ragi Dosa + Sambar, Dalia/Oats Upma, stuffed paratha (1 tsp ghee), Thick Toor/Moong/Masoor Dal, Rajma, Chole, Black Chana, Soya-Matar, Kadhi (no-fry), Khichdi, seasonal Sabzis (Bhindi, Palak, Lauki, Beans, Gobhi), Phulkas, Rice, Salad. Ask cook for **max 1 tsp oil per dish** & **thick dal**.
   2. **Quick 5-Min Self Side Add-Ons (User Handles):**
