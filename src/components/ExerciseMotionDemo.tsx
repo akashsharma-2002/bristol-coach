@@ -1,5 +1,5 @@
-import React from 'react';
-import { ExternalLink, Sparkles } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ExternalLink, Pause, Play, Sparkles } from 'lucide-react';
 import { MotionType } from '../types';
 
 interface ExerciseMotionDemoProps {
@@ -12,19 +12,21 @@ interface ExerciseMotionDemoProps {
 
 const GIF_CDN = 'https://cdn.jsdelivr.net/gh/omercotkd/exercises-gifs@main/assets';
 
-interface VerifiedGifDemo {
+interface VerifiedDemoAsset {
+  veoMp4?: string;
   gifId: string;
   youtubeId: string;
   label: string;
 }
 
-const VERIFIED_GIF_DEMOS: Record<MotionType, VerifiedGifDemo> = {
+const VERIFIED_DEMOS: Record<MotionType, VerifiedDemoAsset> = {
   incline_walk: {
     gifId: '3666',
     youtubeId: 'HwXYMPGjlUg',
     label: 'Incline Treadmill Walk',
   },
   chest_press: {
+    veoMp4: './videos/chest_press.mp4',
     gifId: '0577',
     youtubeId: 'Qu7-ceCvq7w',
     label: 'Seated Chest Press Machine',
@@ -35,6 +37,7 @@ const VERIFIED_GIF_DEMOS: Record<MotionType, VerifiedGifDemo> = {
     label: 'Seated Pec Deck Fly',
   },
   shoulder_press: {
+    veoMp4: './videos/shoulder_press.mp4',
     gifId: '0603',
     youtubeId: 'Gkk-6q7Rq-s',
     label: 'Seated Shoulder Press Machine',
@@ -50,11 +53,13 @@ const VERIFIED_GIF_DEMOS: Record<MotionType, VerifiedGifDemo> = {
     label: 'Dumbbell Lateral Raise',
   },
   leg_press: {
+    veoMp4: './videos/leg_press.mp4',
     gifId: '1463',
     youtubeId: 'EotSw18oR9w',
     label: '45° Leg Press Machine',
   },
   leg_curl: {
+    veoMp4: './videos/leg_curl.mp4',
     gifId: '0599',
     youtubeId: 'xdbEG3xGLI8',
     label: 'Seated Leg Curl Machine',
@@ -98,39 +103,85 @@ export const ExerciseMotionDemo: React.FC<ExerciseMotionDemoProps> = ({
   tempoLabel,
   compact = false,
 }) => {
-  const demo = VERIFIED_GIF_DEMOS[motionType] || VERIFIED_GIF_DEMOS.chest_press;
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  const demo = VERIFIED_DEMOS[motionType] || VERIFIED_DEMOS.chest_press;
+  const hasVeoVideo = Boolean(demo.veoMp4) && !videoFailed;
   const gifUrl = `${GIF_CDN}/${demo.gifId}.gif`;
   const youtubeUrl = `https://www.youtube.com/watch?v=${demo.youtubeId}`;
+
+  const togglePlay = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (vid.paused) {
+      vid.play().catch(() => {});
+      setPaused(false);
+    } else {
+      vid.pause();
+      setPaused(true);
+    }
+  };
 
   return (
     <div className={`motion-stage ${compact ? 'is-compact' : ''}`}>
       <div className="motion-stage-top">
         <span className="motion-badge">
           <span className="motion-live-dot" />
-          LIVE FORM GIF
+          {hasVeoVideo ? 'VEO HD LOOP' : 'LIVE FORM GIF'}
         </span>
         <span className="motion-muscle">{muscleGroup}</span>
-        <a
-          href={youtubeUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="motion-video-link"
-          onClick={(e) => e.stopPropagation()}
-          title="Optional full YouTube audio walkthrough"
-        >
-          <span>YT Tip</span>
-          <ExternalLink size={10} />
-        </a>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          <a
+            href={youtubeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="motion-video-link"
+            onClick={(e) => e.stopPropagation()}
+            title="Optional full YouTube audio walkthrough"
+          >
+            <span>YT Tip</span>
+            <ExternalLink size={10} />
+          </a>
+          {hasVeoVideo && (
+            <button
+              type="button"
+              className="motion-play-btn"
+              onClick={togglePlay}
+              aria-label={paused ? 'Play video' : 'Pause video'}
+            >
+              {paused ? <Play size={11} /> : <Pause size={11} />}
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="gif-studio-viewport">
-        <img
-          src={gifUrl}
-          alt={`${exerciseName} animated form demonstration`}
-          loading="lazy"
-          className="gif-demo-img"
-        />
-      </div>
+      {hasVeoVideo ? (
+        <div className="veo-video-viewport" onClick={togglePlay}>
+          <video
+            ref={videoRef}
+            src={demo.veoMp4}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            onError={() => setVideoFailed(true)}
+            className="veo-video-el"
+          />
+        </div>
+      ) : (
+        <div className="gif-studio-viewport">
+          <img
+            src={gifUrl}
+            alt={`${exerciseName} animated form demonstration`}
+            loading="lazy"
+            className="gif-demo-img"
+          />
+        </div>
+      )}
 
       <div className="motion-stage-bottom">
         <span className="motion-tempo" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>

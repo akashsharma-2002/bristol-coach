@@ -484,6 +484,22 @@ body {
   flex-shrink: 0;
 }
 
+.veo-video-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0a0c10;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.veo-video-el {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .gif-studio-viewport {
   position: relative;
   width: 100%;
