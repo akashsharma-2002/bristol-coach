@@ -17,18 +17,23 @@ type MuscleZone =
   | 'hamstrings';
 
 const MOTION_MUSCLES: Record<MotionType, { zones: MuscleZone[]; tags: string[] }> = {
-  incline_walk: { zones: ['quads', 'hamstrings', 'glutes'], tags: ['Quads', 'Glutes', 'Cardio'] },
+  incline_walk: { zones: ['quads', 'hamstrings', 'glutes'], tags: ['Warm-Up', 'Legs', 'Joints'] },
+  dynamic_stretch: { zones: ['chest', 'shoulders', 'back', 'glutes'], tags: ['Mobility', 'Shoulders', 'Hips'] },
+  static_stretch: { zones: ['chest', 'hamstrings', 'glutes', 'back'], tags: ['Stretch', 'Recovery', 'Hips'] },
+  bodyweight_squat: { zones: ['quads', 'glutes', 'core'], tags: ['Quads', 'Glutes', 'Knees'] },
+  incline_pushup: { zones: ['chest', 'shoulders', 'triceps', 'core'], tags: ['Chest', 'Arms', 'Core'] },
+  dead_bug: { zones: ['core'], tags: ['Deep Core', 'Lower Back'] },
   chest_press: { zones: ['chest', 'shoulders', 'triceps'], tags: ['Chest', 'Shoulders', 'Triceps'] },
   pec_fly: { zones: ['chest', 'shoulders'], tags: ['Inner Chest', 'Pecs'] },
   shoulder_press: { zones: ['shoulders', 'triceps', 'core'], tags: ['Shoulders', 'Triceps'] },
   tricep_pushdown: { zones: ['triceps'], tags: ['Triceps', 'Arms'] },
   lateral_raise: { zones: ['shoulders'], tags: ['Side Delts', 'Shoulders'] },
-  leg_press: { zones: ['quads', 'glutes', 'hamstrings'], tags: ['Quads', 'Glutes'] },
+  leg_press: { zones: ['quads', 'glutes', 'hamstrings'], tags: ['Quads', 'Glutes', 'Bone Load'] },
   leg_curl: { zones: ['hamstrings', 'glutes'], tags: ['Hamstrings', 'Back Legs'] },
   hip_abductor: { zones: ['glutes'], tags: ['Outer Glutes', 'Hips'] },
   goblet_squat: { zones: ['quads', 'glutes', 'core'], tags: ['Quads', 'Glutes', 'Core'] },
   glute_bridge: { zones: ['glutes', 'hamstrings', 'core'], tags: ['Glutes', 'Hamstrings'] },
-  lat_pulldown: { zones: ['back', 'biceps'], tags: ['Lats', 'Upper Back', 'Biceps'] },
+  lat_pulldown: { zones: ['back', 'biceps'], tags: ['Lats', 'Posture', 'Back'] },
   seated_row: { zones: ['back', 'biceps', 'shoulders'], tags: ['Mid Back', 'Posture'] },
   plank_core: { zones: ['core', 'shoulders'], tags: ['Core', 'Abs', 'Stability'] },
 };

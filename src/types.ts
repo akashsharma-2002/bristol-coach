@@ -6,6 +6,11 @@ export type AppTab = 'workout' | 'nutrition' | 'budget' | 'chat';
 
 export type MotionType =
   | 'incline_walk'
+  | 'dynamic_stretch'
+  | 'static_stretch'
+  | 'bodyweight_squat'
+  | 'incline_pushup'
+  | 'dead_bug'
   | 'chest_press'
   | 'pec_fly'
   | 'shoulder_press'

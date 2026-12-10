@@ -13,7 +13,12 @@ interface ExerciseMotionDemoProps {
 const GIF_CDN = 'https://cdn.jsdelivr.net/gh/omercotkd/exercises-gifs@main/assets';
 
 const VERIFIED_GIF_DEMOS: Record<MotionType, { gifId: string; youtubeId: string; label: string }> = {
-  incline_walk: { gifId: '3666', youtubeId: 'HwXYMPGjlUg', label: 'Incline Walk demo' },
+  incline_walk: { gifId: '3666', youtubeId: 'HwXYMPGjlUg', label: 'Warm-Up Walk demo' },
+  dynamic_stretch: { gifId: '1167', youtubeId: '3B-3Khbht5s', label: 'Dynamic Mobility Stretch' },
+  static_stretch: { gifId: '1511', youtubeId: 'g_tea8ZNk5A', label: 'Deep Static Stretch' },
+  bodyweight_squat: { gifId: '1760', youtubeId: 'aclHkVaku9U', label: 'Bench-Tap Squat demo' },
+  incline_pushup: { gifId: '0493', youtubeId: 'Me9bHNFQgOA', label: 'Incline Push-Up demo' },
+  dead_bug: { gifId: '0276', youtubeId: '4XLEnwUr1d8', label: 'Controlled Dead Bug demo' },
   chest_press: { gifId: '0577', youtubeId: 'Qu7-ceCvq7w', label: 'Chest Press demo' },
   pec_fly: { gifId: '0596', youtubeId: 'a9vQ_hwIksU', label: 'Pec Deck Fly demo' },
   shoulder_press: { gifId: '0603', youtubeId: 'Gkk-6q7Rq-s', label: 'Shoulder Press demo' },

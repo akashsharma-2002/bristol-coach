@@ -10,7 +10,7 @@ import {
 } from '../types';
 
 const SETTINGS_KEY = 'bristol_coach_bridge_settings_v1';
-const CACHE_KEY = 'bristol_coach_state_cache_v3';
+const CACHE_KEY = 'bristol_coach_state_cache_v4';
 
 export interface SyncedWorkspaceState {
   akash_plan: DailyPlan;

@@ -25,10 +25,10 @@ interface ChatViewProps {
 }
 
 const QUICK_PROMPTS = [
-  'What should I train today?',
-  'Chest press is busy — swap?',
+  "Give me today's stretching routine",
+  'Why full body instead of splits?',
+  "I'm feeling sore — lift or rest?",
   'I had a heavy lunch, fix dinner',
-  'Check my water & protein target',
 ];
 
 export const ChatView: React.FC<ChatViewProps> = ({
