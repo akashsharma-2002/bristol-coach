@@ -4,17 +4,52 @@ export type BudgetTier = 'budget' | 'balanced' | 'premium';
 
 export type AppTab = 'workout' | 'nutrition' | 'budget' | 'chat';
 
+export type MotionType =
+  | 'incline_walk'
+  | 'chest_press'
+  | 'pec_fly'
+  | 'shoulder_press'
+  | 'tricep_pushdown'
+  | 'lateral_raise'
+  | 'leg_press'
+  | 'leg_curl'
+  | 'hip_abductor'
+  | 'goblet_squat'
+  | 'glute_bridge'
+  | 'lat_pulldown'
+  | 'seated_row'
+  | 'plank_core';
+
+export interface SetTarget {
+  setNumber: number;
+  targetReps: string;
+  targetWeight: string;
+  restSec: number;
+  trainerCue?: string;
+}
+
 export interface ExerciseItem {
   id: string;
   name: string;
   zone: string;
+  muscleGroup: string;
+  motionType: MotionType;
+  tempoLabel: string;
   sets: number;
   reps: string;
   targetWeight: string;
   restSec: number;
+  setPlan: SetTarget[];
   formCue: string;
   avoidCue: string;
   swapOption: string;
+}
+
+export interface WeekRoadmapItem {
+  day: number;
+  title: string;
+  shortTag: string;
+  status: 'done' | 'today' | 'upcoming' | 'rest';
 }
 
 export interface MealItem {
@@ -35,6 +70,7 @@ export interface DailyPlan {
   focusSubtitle: string;
   coachNote: string;
   estimatedMinutes: number;
+  weekRoadmap: WeekRoadmapItem[];
   recoveryTip: {
     title: string;
     recommendation: string;
@@ -54,11 +90,20 @@ export interface DailyPlan {
   };
 }
 
+export interface SetLog {
+  setNumber: number;
+  weight: string;
+  reps: string;
+  done: boolean;
+  completedAt?: string;
+}
+
 export interface ExerciseLog {
   exerciseId: string;
   name: string;
   completedSets: number;
   weightUsed: string;
+  sets?: SetLog[];
   swapped: boolean;
   done: boolean;
 }
@@ -70,7 +115,7 @@ export interface DailyLogEntry {
   exerciseLogs: Record<string, ExerciseLog>;
   completedMeals: string[];
   waterLiters: number;
-  rpe: number; // 1-10 effort
+  rpe: number;
   soreness: 'none' | 'mild' | 'moderate' | 'high';
   bodyWeightKg?: number;
   notes: string;

@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   Check,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Flame,
   HeartPulse,
@@ -11,7 +13,8 @@ import {
   Sparkles,
   Timer,
 } from 'lucide-react';
-import { DailyLogEntry, DailyPlan, UserMode } from '../types';
+import { DailyLogEntry, DailyPlan, ExerciseItem, SetLog, UserMode } from '../types';
+import { ExerciseMotionDemo } from './ExerciseMotionDemo';
 
 interface WorkoutViewProps {
   mode: UserMode;
@@ -21,6 +24,50 @@ interface WorkoutViewProps {
   onAskCoachAboutExercise: (exerciseName: string) => void;
 }
 
+function playRestDoneChime() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1174, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.32);
+  } catch {
+    // ignore audio restrictions
+  }
+}
+
+function buildInitialSets(ex: ExerciseItem, existingSets?: SetLog[]): SetLog[] {
+  const planSets =
+    ex.setPlan && ex.setPlan.length > 0
+      ? ex.setPlan
+      : Array.from({ length: ex.sets }, (_, i) => ({
+          setNumber: i + 1,
+          targetReps: ex.reps,
+          targetWeight: ex.targetWeight,
+          restSec: ex.restSec,
+        }));
+
+  return planSets.map((target, idx) => {
+    const prev = existingSets?.[idx];
+    return {
+      setNumber: target.setNumber,
+      weight: prev?.weight ?? target.targetWeight,
+      reps: prev?.reps ?? target.targetReps,
+      done: Boolean(prev?.done),
+      completedAt: prev?.completedAt,
+    };
+  });
+}
+
 export const WorkoutView: React.FC<WorkoutViewProps> = ({
   mode,
   plan,
@@ -28,68 +75,152 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
   onUpdateLog,
   onAskCoachAboutExercise,
 }) => {
-  const [restSecondsLeft, setRestSecondsLeft] = useState<number | null>(null);
+  const [restTimer, setRestTimer] = useState<{
+    left: number;
+    total: number;
+    label: string;
+  } | null>(null);
   const [expandedExId, setExpandedExId] = useState<string | null>(plan.exercises[0]?.id ?? null);
-  const [showNotToDo, setShowNotToDo] = useState<boolean>(true);
+  const [showNotToDo, setShowNotToDo] = useState<boolean>(false);
 
   useEffect(() => {
-    if (restSecondsLeft === null) return;
-    if (restSecondsLeft <= 0) {
-      setRestSecondsLeft(null);
+    setExpandedExId(plan.exercises[0]?.id ?? null);
+  }, [mode, plan.dayNumber]);
+
+  useEffect(() => {
+    if (!restTimer) return;
+    if (restTimer.left <= 0) {
+      playRestDoneChime();
+      setRestTimer(null);
       return;
     }
     const id = window.setInterval(() => {
-      setRestSecondsLeft((prev) => (prev !== null && prev > 1 ? prev - 1 : null));
+      setRestTimer((prev) => {
+        if (!prev) return null;
+        if (prev.left <= 1) {
+          playRestDoneChime();
+          return null;
+        }
+        return { ...prev, left: prev.left - 1 };
+      });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [restSecondsLeft]);
+  }, [restTimer]);
 
-  const completedCount = plan.exercises.filter((ex) => todayLog.exerciseLogs[ex.id]?.done).length;
-  const pct = plan.exercises.length ? Math.round((completedCount / plan.exercises.length) * 100) : 0;
+  const totalSetsPlanned = plan.exercises.reduce(
+    (sum, ex) => sum + (ex.setPlan?.length || ex.sets),
+    0
+  );
 
-  const toggleExerciseDone = (exId: string, name: string, sets: number, restSec: number) => {
-    const existing = todayLog.exerciseLogs[exId];
-    const nextDone = !existing?.done;
-    const nextLogs = {
+  const totalSetsCompleted = plan.exercises.reduce((sum, ex) => {
+    const log = todayLog.exerciseLogs[ex.id];
+    if (log?.sets && log.sets.length > 0) {
+      return sum + log.sets.filter((s) => s.done).length;
+    }
+    return sum + (log?.done ? ex.sets : 0);
+  }, 0);
+
+  const completedExercisesCount = plan.exercises.filter((ex) => {
+    const log = todayLog.exerciseLogs[ex.id];
+    if (log?.sets && log.sets.length > 0) {
+      return log.sets.every((s) => s.done);
+    }
+    return Boolean(log?.done);
+  }).length;
+
+  const pct = totalSetsPlanned ? Math.round((totalSetsCompleted / totalSetsPlanned) * 100) : 0;
+  const ringRadius = 27;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - pct / 100);
+
+  const startRest = (seconds: number, label: string) => {
+    setRestTimer({ left: seconds, total: seconds, label });
+  };
+
+  const handleToggleSetDone = (ex: ExerciseItem, setIdx: number) => {
+    const existing = todayLog.exerciseLogs[ex.id];
+    const currentSets = buildInitialSets(ex, existing?.sets);
+    const targetSet = currentSets[setIdx];
+    const nextDone = !targetSet.done;
+
+    const updatedSets: SetLog[] = currentSets.map((s, idx) =>
+      idx === setIdx
+        ? {
+            ...s,
+            done: nextDone,
+            completedAt: nextDone ? new Date().toISOString() : undefined,
+          }
+        : s
+    );
+
+    const doneCount = updatedSets.filter((s) => s.done).length;
+    const allSetsDone = updatedSets.every((s) => s.done);
+    const lastWeight =
+      updatedSets
+        .filter((s) => s.done)
+        .map((s) => s.weight)
+        .pop() || updatedSets[setIdx].weight;
+
+    const nextExerciseLogs = {
       ...todayLog.exerciseLogs,
-      [exId]: {
-        exerciseId: exId,
-        name,
-        completedSets: nextDone ? sets : 0,
-        weightUsed: existing?.weightUsed || '',
-        swapped: existing?.swapped || false,
-        done: nextDone,
+      [ex.id]: {
+        exerciseId: ex.id,
+        name: ex.name,
+        completedSets: doneCount,
+        weightUsed: lastWeight,
+        sets: updatedSets,
+        swapped: existing?.swapped ?? false,
+        done: allSetsDone,
       },
     };
-    const allDone = plan.exercises.every((ex) => nextLogs[ex.id]?.done);
+
+    const allWorkoutDone = plan.exercises.every((item) => nextExerciseLogs[item.id]?.done);
+
     onUpdateLog(
       {
         ...todayLog,
-        exerciseLogs: nextLogs,
-        workoutCompleted: allDone,
+        exerciseLogs: nextExerciseLogs,
+        workoutCompleted: allWorkoutDone,
         updatedAt: new Date().toISOString(),
       },
       true
     );
+
     if (nextDone) {
-      setRestSecondsLeft(restSec);
+      const restSec = ex.setPlan?.[setIdx]?.restSec ?? ex.restSec;
+      const isLastSet = setIdx === updatedSets.length - 1;
+      startRest(
+        restSec,
+        isLastSet ? `Recover before next exercise` : `Rest before Set ${setIdx + 2}`
+      );
     }
   };
 
-  const updateWeight = (exId: string, name: string, sets: number, weightUsed: string) => {
-    const existing = todayLog.exerciseLogs[exId];
+  const handleEditSetField = (
+    ex: ExerciseItem,
+    setIdx: number,
+    field: 'weight' | 'reps',
+    value: string
+  ) => {
+    const existing = todayLog.exerciseLogs[ex.id];
+    const currentSets = buildInitialSets(ex, existing?.sets);
+    const updatedSets = currentSets.map((s, idx) =>
+      idx === setIdx ? { ...s, [field]: value } : s
+    );
+
     onUpdateLog(
       {
         ...todayLog,
         exerciseLogs: {
           ...todayLog.exerciseLogs,
-          [exId]: {
-            exerciseId: exId,
-            name,
-            completedSets: existing?.completedSets ?? 0,
-            weightUsed,
+          [ex.id]: {
+            exerciseId: ex.id,
+            name: ex.name,
+            completedSets: updatedSets.filter((s) => s.done).length,
+            weightUsed: updatedSets[setIdx].weight,
+            sets: updatedSets,
             swapped: existing?.swapped ?? false,
-            done: existing?.done ?? false,
+            done: updatedSets.every((s) => s.done),
           },
         },
         updatedAt: new Date().toISOString(),
@@ -98,18 +229,60 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
     );
   };
 
-  const toggleSwapped = (exId: string, name: string) => {
-    const existing = todayLog.exerciseLogs[exId];
+  const handleToggleWholeExercise = (ex: ExerciseItem) => {
+    const existing = todayLog.exerciseLogs[ex.id];
+    const currentSets = buildInitialSets(ex, existing?.sets);
+    const allAlreadyDone = currentSets.every((s) => s.done);
+    const nextDone = !allAlreadyDone;
+
+    const updatedSets = currentSets.map((s) => ({
+      ...s,
+      done: nextDone,
+      completedAt: nextDone ? new Date().toISOString() : undefined,
+    }));
+
+    const nextExerciseLogs = {
+      ...todayLog.exerciseLogs,
+      [ex.id]: {
+        exerciseId: ex.id,
+        name: ex.name,
+        completedSets: nextDone ? updatedSets.length : 0,
+        weightUsed: updatedSets[updatedSets.length - 1]?.weight || ex.targetWeight,
+        sets: updatedSets,
+        swapped: existing?.swapped ?? false,
+        done: nextDone,
+      },
+    };
+
+    onUpdateLog(
+      {
+        ...todayLog,
+        exerciseLogs: nextExerciseLogs,
+        workoutCompleted: plan.exercises.every((item) => nextExerciseLogs[item.id]?.done),
+        updatedAt: new Date().toISOString(),
+      },
+      true
+    );
+
+    if (nextDone) {
+      startRest(ex.restSec, 'Exercise complete · rest before next station');
+    }
+  };
+
+  const toggleSwapped = (ex: ExerciseItem) => {
+    const existing = todayLog.exerciseLogs[ex.id];
+    const currentSets = buildInitialSets(ex, existing?.sets);
     onUpdateLog(
       {
         ...todayLog,
         exerciseLogs: {
           ...todayLog.exerciseLogs,
-          [exId]: {
-            exerciseId: exId,
-            name,
-            completedSets: existing?.completedSets ?? 0,
-            weightUsed: existing?.weightUsed ?? '',
+          [ex.id]: {
+            exerciseId: ex.id,
+            name: ex.name,
+            completedSets: currentSets.filter((s) => s.done).length,
+            weightUsed: existing?.weightUsed || ex.targetWeight,
+            sets: currentSets,
             swapped: !existing?.swapped,
             done: existing?.done ?? false,
           },
@@ -128,35 +301,63 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
 
   return (
     <>
-      {restSecondsLeft !== null && (
+      {/* Live Real-Time Rest Countdown Banner */}
+      {restTimer && (
         <div className="timer-banner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Timer size={18} />
-            <span>Rest Timer</span>
+          <div className="timer-banner-top">
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, opacity: 0.85 }}>
+                <Timer size={14} />
+                <span>{restTimer.label}</span>
+              </div>
+              <div className="timer-digits">{formatTimer(restTimer.left)}</div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button
+                type="button"
+                className="timer-chip-btn"
+                onClick={() =>
+                  setRestTimer((prev) =>
+                    prev ? { ...prev, left: Math.max(5, prev.left - 15) } : null
+                  )
+                }
+              >
+                -15s
+              </button>
+              <button
+                type="button"
+                className="timer-chip-btn"
+                onClick={() =>
+                  setRestTimer((prev) =>
+                    prev ? { ...prev, left: prev.left + 15, total: prev.total + 15 } : null
+                  )
+                }
+              >
+                +15s
+              </button>
+              <button
+                type="button"
+                className="timer-chip-btn"
+                onClick={() => setRestTimer(null)}
+              >
+                Skip
+              </button>
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span className="timer-digits">{formatTimer(restSecondsLeft)}</span>
-            <button
-              type="button"
-              onClick={() => setRestSecondsLeft(null)}
+          <div style={{ height: 4, borderRadius: 999, background: 'rgba(0,0,0,0.18)', overflow: 'hidden' }}>
+            <div
               style={{
-                border: 'none',
-                background: 'rgba(0,0,0,0.18)',
-                color: 'inherit',
-                borderRadius: 999,
-                padding: '4px 10px',
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: 'pointer',
+                height: '100%',
+                width: `${Math.round((restTimer.left / restTimer.total) * 100)}%`,
+                background: 'currentColor',
+                transition: 'width 900ms linear',
               }}
-            >
-              Skip
-            </button>
+            />
           </div>
         </div>
       )}
 
-      {/* Hero Today Plan Card */}
+      {/* Hero Today Plan Card + Progress Ring + 7-Day Beginner Roadmap */}
       <section className="card hero-card">
         <div className="hero-badge-row">
           <span className="pill pill-accent">
@@ -168,45 +369,107 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
           </span>
         </div>
 
-        <h2 className="hero-title">{plan.focusTitle}</h2>
-        <p className="hero-subtitle">{plan.focusSubtitle}</p>
+        <div className="hero-top-grid">
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <h2 className="hero-title">{plan.focusTitle}</h2>
+            <p className="hero-subtitle" style={{ marginBottom: 0 }}>
+              {plan.focusSubtitle}
+            </p>
+          </div>
 
-        <div className="coach-note-box">{plan.coachNote}</div>
+          {/* Crisp Circular Progress Ring */}
+          <div className="progress-ring-wrap" title={`${pct}% sets complete`}>
+            <svg width="68" height="68" viewBox="0 0 68 68">
+              <circle
+                cx="34"
+                cy="34"
+                r={ringRadius}
+                fill="none"
+                stroke="var(--border-subtle)"
+                strokeWidth="6"
+              />
+              <circle
+                cx="34"
+                cy="34"
+                r={ringRadius}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+                transform="rotate(-90 34 34)"
+                style={{ transition: 'stroke-dashoffset 320ms ease' }}
+              />
+            </svg>
+            <span className="progress-ring-label">{pct}%</span>
+          </div>
+        </div>
 
-        <div style={{ marginTop: 14 }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              fontSize: 12,
-              marginBottom: 6,
-              fontWeight: 700,
-            }}
-          >
-            <span>Today&apos;s Completion</span>
-            <span className="mono">
-              {completedCount}/{plan.exercises.length} · {pct}%
+        <div className="stat-grid" style={{ marginTop: 12 }}>
+          <div className="stat-tile">
+            <span className="stat-label">Sets Done</span>
+            <span className="stat-value">
+              {totalSetsCompleted}/{totalSetsPlanned}
             </span>
+            <span className="stat-sub">Auto-saved</span>
           </div>
-          <div className="progress-track">
-            <div className="progress-fill" style={{ width: `${pct}%` }} />
+          <div className="stat-tile">
+            <span className="stat-label">Workouts</span>
+            <span className="stat-value">
+              {completedExercisesCount}/{plan.exercises.length}
+            </span>
+            <span className="stat-sub">Stations</span>
           </div>
+          <div className="stat-tile">
+            <span className="stat-label">Next Plan</span>
+            <span className="stat-value">Day {plan.dayNumber + 1}</span>
+            <span className="stat-sub">10 PM IST</span>
+          </div>
+        </div>
+
+        {/* 7-Day Progressive Beginner Roadmap */}
+        {plan.weekRoadmap && plan.weekRoadmap.length > 0 && (
+          <div className="roadmap-strip" aria-label="7-Day Progression Roadmap">
+            {plan.weekRoadmap.map((item) => (
+              <div
+                key={item.day}
+                className={`roadmap-day ${
+                  item.status === 'today'
+                    ? 'is-today'
+                    : item.status === 'done'
+                    ? 'is-done'
+                    : ''
+                }`}
+                title={`Day ${item.day}: ${item.title}`}
+              >
+                <span className="roadmap-day-num">D{item.day}</span>
+                <span className="roadmap-day-tag">
+                  {item.status === 'done' ? '✓' : item.shortTag}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="coach-note-box" style={{ marginTop: 12 }}>
+          {plan.coachNote}
         </div>
       </section>
 
-      {/* Beginner Safety: What NOT To Do */}
+      {/* Beginner Safety: What NOT To Do (Collapsible for clean focus) */}
       <section className="card">
         <div className="section-header" style={{ marginBottom: showNotToDo ? 10 : 0 }}>
           <h3 className="section-title">
             <AlertTriangle size={16} color="var(--danger)" />
-            What NOT to Do Today
+            Day {plan.dayNumber} Form &amp; Safety Rules
           </h3>
           <button
             type="button"
             className="btn btn-ghost btn-sm"
             onClick={() => setShowNotToDo((v) => !v)}
           >
-            {showNotToDo ? 'Hide' : 'Show'}
+            {showNotToDo ? 'Hide' : 'View 4 rules'}
           </button>
         </div>
         {showNotToDo && (
@@ -221,28 +484,31 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
         )}
       </section>
 
-      {/* Exercise Checklist */}
+      {/* Guided Exercise Cards with 6s Animated Form Demos & Real-Time Set-by-Set Logger */}
       <div className="section-header" style={{ marginBottom: -4, paddingInline: 2 }}>
         <h3 className="section-title">
-          {mode === 'sahana' ? 'Your Guided Flow' : 'Floor Sequence · S R Bristol Fit'}
+          {mode === 'sahana' ? 'Your Guided Toning Flow' : 'S R Bristol Fit · Floor Stations'}
         </h3>
-        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Tap card for form cues</span>
+        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Mark each set ✓</span>
       </div>
 
       {plan.exercises.map((ex, index) => {
         const log = todayLog.exerciseLogs[ex.id];
-        const isDone = Boolean(log?.done);
+        const sets = buildInitialSets(ex, log?.sets);
+        const doneSetsCount = sets.filter((s) => s.done).length;
+        const isAllDone = sets.length > 0 && sets.every((s) => s.done);
         const isExpanded = expandedExId === ex.id;
         const isSwapped = Boolean(log?.swapped);
 
         return (
-          <article key={ex.id} className={`card exercise-card ${isDone ? 'is-done' : ''}`}>
+          <article key={ex.id} className={`card exercise-card ${isAllDone ? 'is-done' : ''}`}>
+            {/* Card Header */}
             <div className="exercise-top">
               <button
                 type="button"
-                className={`exercise-check ${isDone ? 'checked' : ''}`}
-                onClick={() => toggleExerciseDone(ex.id, ex.name, ex.sets, ex.restSec)}
-                aria-label={`Mark ${ex.name} done`}
+                className={`exercise-check ${isAllDone ? 'checked' : ''}`}
+                onClick={() => handleToggleWholeExercise(ex)}
+                aria-label={`Mark all sets of ${ex.name} done`}
               >
                 <Check size={15} strokeWidth={3} />
               </button>
@@ -251,12 +517,15 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
                 style={{ flex: 1, cursor: 'pointer' }}
                 onClick={() => setExpandedExId(isExpanded ? null : ex.id)}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 4 }}>
                   <span className="pill pill-secondary" style={{ fontSize: 10 }}>
                     <MapPin size={10} /> {ex.zone}
                   </span>
+                  <span className="pill pill-accent mono" style={{ fontSize: 10 }}>
+                    {doneSetsCount}/{sets.length} SETS
+                  </span>
                   {isSwapped && (
-                    <span className="pill pill-accent" style={{ fontSize: 10 }}>
+                    <span className="pill pill-danger" style={{ fontSize: 10 }}>
                       Swapped
                     </span>
                   )}
@@ -265,20 +534,93 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
                   {index + 1}. {isSwapped ? ex.swapOption : ex.name}
                 </h4>
                 <div className="exercise-meta">
-                  <span>
-                    {ex.sets} sets × {ex.reps}
-                  </span>
+                  <span>{ex.sets} × {ex.reps}</span>
                   <span>·</span>
-                  <span>Target: {ex.targetWeight}</span>
+                  <span>Lift: {ex.targetWeight}</span>
+                  <span>·</span>
+                  <span>Rest: {ex.restSec}s</span>
                 </div>
               </div>
+
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ width: 30, height: 30 }}
+                onClick={() => setExpandedExId(isExpanded ? null : ex.id)}
+                aria-label={isExpanded ? 'Collapse workout' : 'Expand workout'}
+              >
+                {isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              </button>
             </div>
 
+            {/* Clean 6-Second Looping Workout Motion Demo */}
+            <ExerciseMotionDemo
+              motionType={ex.motionType || 'chest_press'}
+              muscleGroup={ex.muscleGroup || ex.zone}
+              tempoLabel={ex.tempoLabel || '1s LIFT · 2s LOWER'}
+              compact={!isExpanded}
+            />
+
+            {/* Expanded Set-by-Set Real Trainer View */}
             {isExpanded && (
               <>
+                <div className="set-list">
+                  {sets.map((s, sIdx) => {
+                    const targetMeta = ex.setPlan?.[sIdx];
+                    const restSec = targetMeta?.restSec ?? ex.restSec;
+                    return (
+                      <div key={s.setNumber} className={`set-row ${s.done ? 'is-done' : ''}`}>
+                        <div className="set-row-main">
+                          <div className="set-num-badge">S{s.setNumber}</div>
+
+                          <div className="set-input-wrap">
+                            <span className="set-mini-label">Lift (kg)</span>
+                            <input
+                              type="text"
+                              className="set-input"
+                              value={s.weight}
+                              onChange={(e) =>
+                                handleEditSetField(ex, sIdx, 'weight', e.target.value)
+                              }
+                            />
+                          </div>
+
+                          <div className="set-input-wrap">
+                            <span className="set-mini-label">Reps</span>
+                            <input
+                              type="text"
+                              className="set-input"
+                              value={s.reps}
+                              onChange={(e) =>
+                                handleEditSetField(ex, sIdx, 'reps', e.target.value)
+                              }
+                            />
+                          </div>
+
+                          <button
+                            type="button"
+                            className={`set-done-btn ${s.done ? 'is-done' : ''}`}
+                            onClick={() => handleToggleSetDone(ex, sIdx)}
+                          >
+                            <Check size={14} strokeWidth={3} />
+                            <span>{s.done ? 'Done' : 'Mark'}</span>
+                          </button>
+                        </div>
+
+                        <div className="set-cue-line">
+                          <span>{targetMeta?.trainerCue || ex.formCue}</span>
+                          <span className="mono" style={{ flexShrink: 0, fontWeight: 700 }}>
+                            ⏱ {restSec}s
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
                 <div className="cue-box">
                   <div className="cue-good">
-                    <strong>Form Cue:</strong> {ex.formCue}
+                    <strong>Trainer Form Cue:</strong> {ex.formCue}
                   </div>
                   <div className="cue-avoid">
                     <strong>Avoid:</strong> {ex.avoidCue}
@@ -289,36 +631,26 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
                 </div>
 
                 <div className="exercise-controls">
-                  <input
-                    type="text"
-                    className="weight-input"
-                    placeholder={`Weight used (e.g. ${ex.targetWeight})`}
-                    value={log?.weightUsed || ''}
-                    onChange={(e) => updateWeight(ex.id, ex.name, ex.sets, e.target.value)}
-                  />
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"
-                    onClick={() => setRestSecondsLeft(ex.restSec)}
-                    title="Start rest timer"
+                    onClick={() => startRest(ex.restSec, `Manual rest · ${ex.name}`)}
                   >
-                    <Timer size={13} /> {ex.restSec}s
+                    <Timer size={13} /> Rest {ex.restSec}s
                   </button>
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"
-                    onClick={() => toggleSwapped(ex.id, ex.name)}
-                    title="Swap to backup exercise"
+                    onClick={() => toggleSwapped(ex)}
                   >
-                    <ArrowLeftRight size={13} /> Swap
+                    <ArrowLeftRight size={13} /> {isSwapped ? 'Original' : 'Swap Machine'}
                   </button>
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"
                     onClick={() => onAskCoachAboutExercise(ex.name)}
-                    title="Ask coach about this machine"
                   >
-                    <Sparkles size={13} /> Ask
+                    <Sparkles size={13} /> Ask Trainer
                   </button>
                 </div>
               </>
@@ -340,15 +672,15 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
         </p>
       </section>
 
-      {/* End-of-Session Check-in (Feeds Nightly Automation!) */}
+      {/* End-of-Session Check-in (Feeds Tonight's Day 3 Automation!) */}
       <section className="card">
         <div className="section-header">
-          <h3 className="section-title">Daily Check-In → Feeds Tomorrow&apos;s Plan</h3>
+          <h3 className="section-title">Daily Check-In → Builds Day {plan.dayNumber + 1}</h3>
         </div>
 
         <div className="form-field" style={{ marginBottom: 12 }}>
           <label className="form-label">
-            How hard did today feel? (RPE: <span className="mono">{todayLog.rpe}/10</span>)
+            Overall Effort Today (RPE: <span className="mono">{todayLog.rpe}/10</span>)
           </label>
           <input
             type="range"
@@ -388,11 +720,11 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
         </div>
 
         <div className="form-field" style={{ marginBottom: 12 }}>
-          <label className="form-label">Notes for Tonight&apos;s AI Trainer Automation</label>
+          <label className="form-label">Notes for Tonight&apos;s Trainer Automation</label>
           <textarea
             className="text-area"
             rows={2}
-            placeholder="e.g. Chest press 15kg felt easy, knees felt great, slightly tired after work..."
+            placeholder="e.g. Chest press 20kg felt smooth, ready to bump weight next push day..."
             value={todayLog.notes}
             onChange={(e) =>
               onUpdateLog(
@@ -411,7 +743,7 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
             onUpdateLog({ ...todayLog, updatedAt: new Date().toISOString() }, true)
           }
         >
-          <Save size={15} /> Save Today&apos;s Progress to Google Drive
+          <Save size={15} /> Save Day {plan.dayNumber} Progress to Google Drive
         </button>
       </section>
     </>
