@@ -91,7 +91,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         <div>
           <h1 className="rf-page-title">Your coach</h1>
           <p className="rf-page-sub" style={{ fontSize: 13.5 }}>
-            Instant gym/diet coach + live Mac app editor.
+            Real AI trainer &amp; live Mac app editor via Google Drive.
           </p>
         </div>
         <button type="button" className="rf-btn-soft" onClick={onRefreshChat}>
@@ -139,7 +139,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           style={{ flex: 1 }}
           onClick={() => setActionType('coach')}
         >
-          <Sparkles size={13} /> Instant Gym / Food Coach
+          <Sparkles size={13} /> Ask Real AI Coach
         </button>
         <button
           type="button"
@@ -202,7 +202,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   </span>
                   {!isCoach && msg.status === 'pending' && (
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                      · <Clock size={10} /> Queued in Drive for Mac Antigravity
+                      · <Clock size={10} /> Waiting for Mac Antigravity AI (auto-checks every 2 min)…
                     </span>
                   )}
                 </div>

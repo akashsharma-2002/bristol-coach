@@ -24,7 +24,6 @@ import {
   sendChatMessageToDrive,
   syncAllFromDrive,
 } from './services/driveSync';
-import { generateInstantCoachReply } from './services/localCoach';
 import {
   AppTab,
   BudgetTier,
@@ -173,52 +172,31 @@ export default function App() {
   };
 
   const handleSendChat = async (text: string, actionType: 'coach' | 'app_edit') => {
-    const nowIso = new Date().toISOString();
-    const isCoachMode = actionType === 'coach';
-
     const userMsg: ChatMessage = {
       id: `msg-${Date.now()}`,
       sender: mode,
       mode,
       text,
-      timestamp: nowIso,
-      status: isCoachMode ? 'replied' : 'pending',
+      timestamp: new Date().toISOString(),
+      status: 'pending',
       actionType,
     };
 
-    if (isCoachMode) {
-      const replyText = generateInstantCoachReply(
-        text,
-        mode,
-        currentPlan,
-        todayLog,
-        currentLogsDoc.profile
-      );
-      const coachMsg: ChatMessage = {
-        id: `coach-${Date.now() + 1}`,
-        sender: 'coach',
-        mode,
-        text: replyText,
-        timestamp: new Date().toISOString(),
-        status: 'replied',
-        actionType: 'coach',
-      };
+    setChatDoc((prev) => ({ messages: [...prev.messages, userMsg] }));
 
-      setChatDoc((prev) => ({ messages: [...prev.messages, userMsg, coachMsg] }));
-
-      if (settings.bridgeUrl) {
-        await sendChatMessageToDrive(settings, userMsg);
-        await sendChatMessageToDrive(settings, coachMsg);
-      }
+    if (!settings.bridgeUrl) {
+      showToast('Open your 1-tap Drive link (or Settings) so messages reach your Mac AI!');
       return;
     }
 
-    // App Edit mode -> queue pending message in Google Drive for Mac Antigravity automation
-    setChatDoc((prev) => ({ messages: [...prev.messages, userMsg] }));
     const res = await sendChatMessageToDrive(settings, userMsg);
     if (res.ok && res.chat) {
       setChatDoc(res.chat);
-      showToast('App change queued in Drive for Mac Antigravity ✓');
+      showToast(
+        actionType === 'app_edit'
+          ? 'App change sent to Drive · Mac Antigravity will update & deploy ✓'
+          : 'Sent to Drive · Real AI Trainer on your Mac will reply shortly ✓'
+      );
     } else if (res.error) {
       showToast(res.error);
     }
