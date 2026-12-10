@@ -1,12 +1,12 @@
 {
-  "name": "Bristol Coach — Akash & Sahana",
-  "short_name": "Bristol Coach",
+  "name": "RepFuel — Akash & Sahana",
+  "short_name": "RepFuel",
   "description": "Personalized S R Bristol Fit gym trainer, Indian veg & non-veg meal coach, Bengaluru budget planner, and live Antigravity Drive sync.",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0B0D11",
-  "theme_color": "#0B0D11",
+  "background_color": "#F7F9F5",
+  "theme_color": "#F7F9F5",
   "icons": [
     {
       "src": "./icon.svg",

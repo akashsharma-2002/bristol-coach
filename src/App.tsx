@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Dumbbell, IndianRupee, MessageSquareText, Utensils } from 'lucide-react';
+import { Coins, Dumbbell, MessageCircle, Utensils } from 'lucide-react';
 import { BudgetView } from './components/BudgetView';
 import { ChatView } from './components/ChatView';
 import { NutritionView } from './components/NutritionView';
@@ -73,19 +73,17 @@ export default function App() {
     setToast(msg);
     window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
-    }, 2800);
+    }, 2600);
   }, []);
 
-  // Sync iOS status bar & theme-color meta when switching Akash <-> Sahana
   useEffect(() => {
     const meta = document.getElementById('theme-color-meta');
     if (meta) {
-      meta.setAttribute('content', mode === 'sahana' ? '#FDF7F4' : '#090B0F');
+      meta.setAttribute('content', mode === 'sahana' ? '#FDF8F7' : '#F7F9F5');
     }
-    document.title = mode === 'sahana' ? "Sahana's Studio · Bristol Coach" : "Akash's Iron Lab · Bristol Coach";
+    document.title = mode === 'sahana' ? 'RepFuel · Sahana' : 'RepFuel · Akash';
   }, [mode]);
 
-  // Persist local offline cache whenever state updates
   useEffect(() => {
     saveCachedState({
       akash_plan: akashPlan,
@@ -99,7 +97,7 @@ export default function App() {
   const handleSyncAll = useCallback(
     async (silent = false) => {
       if (!settings.bridgeUrl) {
-        if (!silent) showToast('Add Google Drive Bridge URL in Settings to sync');
+        if (!silent) showToast('Add your Drive Bridge URL in Settings to cloud-sync');
         return;
       }
       setIsSyncing(true);
@@ -111,7 +109,7 @@ export default function App() {
         if (res.data.akash_logs?.profile) setAkashLogs(res.data.akash_logs);
         if (res.data.sahana_logs?.profile) setSahanaLogs(res.data.sahana_logs);
         if (res.data.chat?.messages) setChatDoc(res.data.chat);
-        if (!silent) showToast('Synced latest plans & logs from Google Drive');
+        if (!silent) showToast('Synced with 1TB Google Drive ✓');
       } else if (!silent) {
         showToast(res.error || 'Could not reach Google Drive');
       }
@@ -119,7 +117,6 @@ export default function App() {
     [settings, showToast]
   );
 
-  // Auto-sync on launch if Drive bridge URL is configured
   useEffect(() => {
     if (settings.bridgeUrl) {
       handleSyncAll(true);
@@ -153,9 +150,9 @@ export default function App() {
     if (pushToCloud) {
       const res = await pushDailyLogToDrive(settings, mode, updatedEntry, currentLogsDoc.profile);
       if (res.ok) {
-        showToast('Saved to 1TB Google Drive ✓');
+        showToast('Saved to Google Drive ✓');
       } else if (settings.bridgeUrl) {
-        showToast('Saved locally (will retry Drive sync)');
+        showToast('Saved offline (will retry Drive)');
       }
     }
   };
@@ -167,12 +164,11 @@ export default function App() {
       setAkashLogs((prev) => ({ ...prev, profile: nextProfile }));
     }
     const res = await pushDailyLogToDrive(settings, mode, todayLog, nextProfile);
-    showToast(res.ok ? 'Profile & Drive synced ✓' : 'Profile saved locally');
+    showToast(res.ok ? 'Profile synced to Drive ✓' : 'Profile saved locally');
   };
 
   const handleChangeBudgetTier = (tier: BudgetTier) => {
-    const nextProfile = { ...currentLogsDoc.profile, budgetTier: tier };
-    handleSaveProfile(nextProfile);
+    handleSaveProfile({ ...currentLogsDoc.profile, budgetTier: tier });
   };
 
   const handleSendChat = async (text: string, actionType: 'coach' | 'app_edit') => {
@@ -190,7 +186,7 @@ export default function App() {
     const res = await sendChatMessageToDrive(settings, msg);
     if (res.ok && res.chat) {
       setChatDoc(res.chat);
-      showToast('Sent to Google Drive · Mac Antigravity will reply soon!');
+      showToast('Sent to Drive · Mac Antigravity will reply soon');
     } else if (res.error) {
       showToast(res.error);
     }
@@ -203,14 +199,16 @@ export default function App() {
     }
   };
 
-  const handleToggleMode = () => {
-    const next: UserMode = mode === 'akash' ? 'sahana' : 'akash';
+  const handleSelectMode = (next: UserMode) => {
+    if (next === mode) return;
     setMode(next);
-    showToast(next === 'sahana' ? "Switched to Sahana's Studio (Veg)" : "Switched to Akash's Iron Lab (Non-Veg)");
+    showToast(next === 'sahana' ? 'Switched to Sahana (Veg)' : 'Switched to Akash (Non-Veg)');
   };
 
   const handleAskAboutExercise = (exerciseName: string) => {
-    setChatDraft(`I'm at S R Bristol Fit doing "${exerciseName}" — can you give me a quick form tip or alternate machine if it's busy?`);
+    setChatDraft(
+      `I'm at S R Bristol Fit doing "${exerciseName}" — can you give me a quick form tip or alternate machine?`
+    );
     setActiveTab('chat');
   };
 
@@ -222,11 +220,8 @@ export default function App() {
     <div className="app-shell" data-theme={mode}>
       <div className="app-frame">
         <TopBar
-          mode={mode}
-          dayNumber={currentPlan.dayNumber}
           isDriveConnected={Boolean(settings.bridgeUrl)}
           isSyncing={isSyncing}
-          onToggleMode={handleToggleMode}
           onSyncNow={() => handleSyncAll(false)}
           onOpenReminders={() => setShowReminders(true)}
           onOpenSettings={() => setShowSettings(true)}
@@ -234,12 +229,13 @@ export default function App() {
 
         {toast && <div className="toast">{toast}</div>}
 
-        <main className="main-content" key={`${mode}-${activeTab}`}>
+        <main className="rf-main" key={`${mode}-${activeTab}`}>
           {activeTab === 'workout' && (
             <WorkoutView
               mode={mode}
               plan={currentPlan}
               todayLog={todayLog}
+              onSelectMode={handleSelectMode}
               onUpdateLog={handleUpdateTodayLog}
               onAskCoachAboutExercise={handleAskAboutExercise}
             />
@@ -250,6 +246,7 @@ export default function App() {
               mode={mode}
               plan={currentPlan}
               todayLog={todayLog}
+              onSelectMode={handleSelectMode}
               onUpdateLog={handleUpdateTodayLog}
               onOpenReminders={() => setShowReminders(true)}
             />
@@ -266,6 +263,7 @@ export default function App() {
           {activeTab === 'chat' && (
             <ChatView
               mode={mode}
+              plan={currentPlan}
               messages={chatDoc.messages}
               isDriveConnected={Boolean(settings.bridgeUrl)}
               draftText={chatDraft}
@@ -276,49 +274,49 @@ export default function App() {
           )}
         </main>
 
-        {/* Native-feel iOS Bottom Navigation Dock */}
-        <nav className="bottom-dock" aria-label="Main navigation">
+        {/* RepFuel 4-Tab Pill Navigation Dock */}
+        <nav className="rf-dock" aria-label="Main navigation">
           <button
             type="button"
-            className={`dock-item ${activeTab === 'workout' ? 'active' : ''}`}
+            className={`rf-dock-btn ${activeTab === 'workout' ? 'active' : ''}`}
             onClick={() => setActiveTab('workout')}
           >
             <Dumbbell size={20} />
-            <span>Workout</span>
+            <span>Train</span>
           </button>
 
           <button
             type="button"
-            className={`dock-item ${activeTab === 'nutrition' ? 'active' : ''}`}
+            className={`rf-dock-btn ${activeTab === 'nutrition' ? 'active' : ''}`}
             onClick={() => setActiveTab('nutrition')}
           >
             <Utensils size={20} />
-            <span>Eat / Avoid</span>
+            <span>Eat</span>
           </button>
 
           <button
             type="button"
-            className={`dock-item ${activeTab === 'budget' ? 'active' : ''}`}
+            className={`rf-dock-btn ${activeTab === 'budget' ? 'active' : ''}`}
             onClick={() => setActiveTab('budget')}
           >
-            <IndianRupee size={20} />
-            <span>₹ Budget</span>
+            <Coins size={20} />
+            <span>Budget</span>
           </button>
 
           <button
             type="button"
-            className={`dock-item ${activeTab === 'chat' ? 'active' : ''}`}
+            className={`rf-dock-btn ${activeTab === 'chat' ? 'active' : ''}`}
             onClick={() => setActiveTab('chat')}
             style={{ position: 'relative' }}
           >
-            <MessageSquareText size={20} />
-            <span>Coach Chat</span>
+            <MessageCircle size={20} />
+            <span>Chat</span>
             {pendingRepliesCount > 0 && (
               <span
                 style={{
                   position: 'absolute',
-                  top: 4,
-                  right: 18,
+                  top: 6,
+                  right: 22,
                   width: 8,
                   height: 8,
                   borderRadius: 999,
@@ -348,7 +346,7 @@ export default function App() {
             onSaveSettings={(next) => {
               setSettings(next);
               saveBridgeSettings(next);
-              showToast('Settings saved');
+              showToast('Settings saved ✓');
             }}
             onSaveProfile={handleSaveProfile}
             onClose={() => setShowSettings(false)}
