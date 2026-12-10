@@ -6,6 +6,20 @@ export type AppTab = 'workout' | 'nutrition' | 'budget' | 'chat';
 
 export type MotionType =
   | 'incline_walk'
+  | 'elliptical_walk'
+  | 'ankle_circles'
+  | 'knee_circles'
+  | 'wrist_circles'
+  | 'neck_stretch'
+  | 'dynamic_chest_stretch'
+  | 'spine_stretch'
+  | 'hip_flexor_stretch'
+  | 'wall_calf_stretch'
+  | 'chest_shoulder_stretch'
+  | 'hamstring_stretch'
+  | 'glute_stretch'
+  | 'lower_back_stretch'
+  | 'upper_back_stretch'
   | 'dynamic_stretch'
   | 'static_stretch'
   | 'bodyweight_squat'
@@ -35,6 +49,7 @@ export interface SetTarget {
 
 export interface ExerciseItem {
   id: string;
+  phase?: 'warmup' | 'workout' | 'cooldown';
   name: string;
   zone: string;
   muscleGroup: string;

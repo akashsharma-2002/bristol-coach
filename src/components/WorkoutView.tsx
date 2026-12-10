@@ -351,9 +351,18 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
         </button>
       </div>
 
-      {/* ALL EXERCISES STACKED VERTICALLY (BIG SMOOTH SCROLL DOWN) */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      {/* ALL EXERCISES STACKED VERTICALLY WITH CLEAR PHASE DIVIDERS (WARM-UP -> WORKOUT -> COOLDOWN) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         {exercises.map((ex, idx) => {
+          const prevPhase = idx > 0 ? exercises[idx - 1].phase : undefined;
+          const showPhaseBanner = Boolean(ex.phase && ex.phase !== prevPhase);
+          const phaseMeta =
+            ex.phase === 'warmup'
+              ? { title: 'Phase 1 · Cardio & Joint Warm-Up', sub: 'Do every drill in order BEFORE touching any machine or weights' }
+              : ex.phase === 'cooldown'
+              ? { title: 'Phase 3 · Cooldown Static Stretches', sub: 'Hold each stretch gently with slow deep breathing to prevent soreness' }
+              : { title: 'Phase 2 · Main Guided Workout', sub: 'Now that joints & blood flow are warm — clean light sets with full rest' };
+
           const log = todayLog.exerciseLogs[ex.id];
           const sets = buildInitialSets(ex, log?.sets);
           const nextSetIdx = sets.findIndex((s) => !s.done);
@@ -366,17 +375,35 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
           const activeRestSec = ex.setPlan?.[currentSetIdx]?.restSec ?? ex.restSec;
 
           return (
-            <section
-              key={ex.id}
-              className="rf-card"
-              style={{
-                padding: 14,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 12,
-                borderColor: isAllDone ? 'var(--border-strong)' : 'var(--border-subtle)',
-              }}
-            >
+            <React.Fragment key={ex.id}>
+              {showPhaseBanner && (
+                <div
+                  style={{
+                    marginTop: idx === 0 ? 0 : 8,
+                    padding: '10px 14px',
+                    borderRadius: 16,
+                    background: 'var(--bg-tint)',
+                    border: '1px solid var(--border-strong)',
+                  }}
+                >
+                  <div style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--brand-dark)' }}>
+                    {phaseMeta.title}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                    {phaseMeta.sub}
+                  </div>
+                </div>
+              )}
+              <section
+                className="rf-card"
+                style={{
+                  padding: 14,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 12,
+                  borderColor: isAllDone ? 'var(--border-strong)' : 'var(--border-subtle)',
+                }}
+              >
               {/* Exercise # + Zone Pill */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <span className="rf-pill rf-pill-tint">
@@ -562,7 +589,8 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
                   <Sparkles size={14} /> Ask
                 </button>
               </div>
-            </section>
+              </section>
+            </React.Fragment>
           );
         })}
       </div>

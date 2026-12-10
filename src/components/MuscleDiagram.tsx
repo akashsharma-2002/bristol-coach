@@ -17,7 +17,21 @@ type MuscleZone =
   | 'hamstrings';
 
 const MOTION_MUSCLES: Record<MotionType, { zones: MuscleZone[]; tags: string[] }> = {
-  incline_walk: { zones: ['quads', 'hamstrings', 'glutes'], tags: ['Warm-Up', 'Legs', 'Joints'] },
+  incline_walk: { zones: ['quads', 'hamstrings', 'glutes'], tags: ['Cardio Warm-Up', 'Legs'] },
+  elliptical_walk: { zones: ['quads', 'glutes', 'shoulders'], tags: ['Cardio Warm-Up', 'Full Body'] },
+  ankle_circles: { zones: ['hamstrings', 'quads'], tags: ['Ankles', 'Calves', 'Joint Prep'] },
+  knee_circles: { zones: ['quads', 'hamstrings'], tags: ['Knees', 'Joint Prep'] },
+  wrist_circles: { zones: ['biceps', 'triceps'], tags: ['Wrists', 'Forearms'] },
+  neck_stretch: { zones: ['shoulders', 'back'], tags: ['Neck', 'Upper Traps'] },
+  dynamic_chest_stretch: { zones: ['chest', 'shoulders'], tags: ['Chest', 'Shoulders'] },
+  spine_stretch: { zones: ['back', 'core'], tags: ['Spine', 'Torso Mobility'] },
+  hip_flexor_stretch: { zones: ['quads', 'glutes'], tags: ['Hip Flexors', 'Quads'] },
+  wall_calf_stretch: { zones: ['hamstrings'], tags: ['Calves', 'Ankles'] },
+  chest_shoulder_stretch: { zones: ['chest', 'shoulders'], tags: ['Chest', 'Front Delts'] },
+  hamstring_stretch: { zones: ['hamstrings'], tags: ['Hamstrings', 'Back Legs'] },
+  glute_stretch: { zones: ['glutes'], tags: ['Glutes', 'Hips'] },
+  lower_back_stretch: { zones: ['back', 'core'], tags: ['Lower Back', 'Spine'] },
+  upper_back_stretch: { zones: ['back', 'shoulders'], tags: ['Upper Back', 'Posture'] },
   dynamic_stretch: { zones: ['chest', 'shoulders', 'back', 'glutes'], tags: ['Mobility', 'Shoulders', 'Hips'] },
   static_stretch: { zones: ['chest', 'hamstrings', 'glutes', 'back'], tags: ['Stretch', 'Recovery', 'Hips'] },
   bodyweight_squat: { zones: ['quads', 'glutes', 'core'], tags: ['Quads', 'Glutes', 'Knees'] },
