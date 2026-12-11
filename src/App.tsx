@@ -15,6 +15,8 @@ import {
   DEFAULT_SAHANA_PLAN,
 } from './data/defaultPlans';
 import {
+  askCloudAiCoach,
+  isDriveConfigured,
   loadBridgeSettings,
   loadCachedState,
   pollChatFromDrive,
@@ -94,9 +96,11 @@ export default function App() {
     });
   }, [akashPlan, sahanaPlan, akashLogs, sahanaLogs, chatDoc]);
 
+  const driveConnected = isDriveConfigured(settings);
+
   const handleSyncAll = useCallback(
     async (silent = false) => {
-      if (!settings.bridgeUrl) {
+      if (!driveConnected) {
         if (!silent) showToast('Add your Drive Bridge URL in Settings to cloud-sync');
         return;
       }
@@ -114,14 +118,14 @@ export default function App() {
         showToast(res.error || 'Could not reach Google Drive');
       }
     },
-    [settings, showToast]
+    [driveConnected, settings, showToast]
   );
 
   useEffect(() => {
-    if (settings.bridgeUrl) {
+    if (driveConnected) {
       handleSyncAll(true);
     }
-  }, [settings.bridgeUrl, handleSyncAll]);
+  }, [driveConnected, handleSyncAll]);
 
   const currentPlan = mode === 'sahana' ? sahanaPlan : akashPlan;
   const currentLogsDoc = mode === 'sahana' ? sahanaLogs : akashLogs;
@@ -195,8 +199,59 @@ export default function App() {
 
     setChatDoc((prev) => ({ messages: [...prev.messages, userMsg] }));
 
-    if (!settings.bridgeUrl) {
-      showToast('Open your 1-tap Drive link (or Settings) so messages reach your Mac AI!');
+    // Try 24/7 Cloud AI Coach on Vercel first for coaching questions (works even if laptop is off!)
+    if (actionType === 'coach') {
+      const completedEx = currentPlan.exercises
+        .filter((ex) => todayLog.exerciseLogs[ex.id]?.done)
+        .map((ex) => ex.name);
+      const cloudRes = await askCloudAiCoach({
+        mode,
+        text,
+        history: chatDoc.messages,
+        context: {
+          dayNumber: currentPlan.dayNumber,
+          focusTitle: currentPlan.focusTitle,
+          completedExercises: completedEx,
+          totalExercises: currentPlan.exercises.length,
+          completedMealsCount: todayLog.completedMeals.length,
+          waterLiters: todayLog.waterLiters,
+          waterTargetLiters: currentPlan.nutrition.waterTargetLiters,
+          rpe: todayLog.rpe,
+          soreness: todayLog.soreness,
+          budgetTier: currentLogsDoc.profile.budgetTier,
+          goal: currentLogsDoc.profile.goal,
+          bca: currentLogsDoc.profile.bca,
+        },
+      });
+
+      if (cloudRes.ok && cloudRes.reply) {
+        const repliedUserMsg: ChatMessage = { ...userMsg, status: 'replied' };
+        const coachReply: ChatMessage = {
+          id: `coach-${Date.now() + 1}`,
+          sender: 'coach',
+          mode,
+          text: cloudRes.reply,
+          timestamp: new Date().toISOString(),
+          status: 'replied',
+          actionType: 'coach',
+        };
+        setChatDoc((prev) => ({
+          messages: [
+            ...prev.messages.filter((m) => m.id !== userMsg.id),
+            repliedUserMsg,
+            coachReply,
+          ],
+        }));
+        if (driveConnected) {
+          await sendChatMessageToDrive(settings, repliedUserMsg);
+          await sendChatMessageToDrive(settings, coachReply);
+        }
+        return;
+      }
+    }
+
+    if (!driveConnected) {
+      showToast('Connect your Google Drive bridge in Settings so messages reach your AI coach!');
       return;
     }
 
@@ -206,7 +261,7 @@ export default function App() {
       showToast(
         actionType === 'app_edit'
           ? 'App change sent to Drive · Mac Antigravity will update & deploy ✓'
-          : 'Sent to Drive · Real AI Trainer on your Mac will reply shortly ✓'
+          : 'Sent to Drive · Real AI Trainer will reply shortly ✓'
       );
     } else if (res.error) {
       showToast(res.error);
@@ -241,7 +296,7 @@ export default function App() {
     <div className="app-shell" data-theme={mode}>
       <div className="app-frame">
         <TopBar
-          isDriveConnected={Boolean(settings.bridgeUrl)}
+          isDriveConnected={driveConnected}
           isSyncing={isSyncing}
           onSyncNow={() => handleSyncAll(false)}
           onOpenReminders={() => setShowReminders(true)}
@@ -288,7 +343,7 @@ export default function App() {
               mode={mode}
               plan={currentPlan}
               messages={chatDoc.messages}
-              isDriveConnected={Boolean(settings.bridgeUrl)}
+              isDriveConnected={driveConnected}
               draftText={chatDraft}
               onClearDraft={() => setChatDraft('')}
               onSendMessage={handleSendChat}

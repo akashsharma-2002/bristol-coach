@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bristol-coach-v1';
+const CACHE_NAME = 'repfuel-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -18,14 +18,19 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  // Always network-first for Google Apps Script API calls
-  if (url.hostname.includes('script.google.com') || url.hostname.includes('googleusercontent.com')) {
+  // Never cache API calls, Google Apps Script, or POST requests
+  if (
+    event.request.method !== 'GET' ||
+    url.pathname.startsWith('/api/') ||
+    url.hostname.includes('script.google.com') ||
+    url.hostname.includes('googleusercontent.com')
+  ) {
     return;
   }
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        if (event.request.method === 'GET' && res.status === 200) {
+        if (res.status === 200) {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }

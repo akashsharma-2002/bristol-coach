@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Cloud, Save, Smartphone, User, X } from 'lucide-react';
-import { testDriveBridge } from '../services/driveSync';
+import { isHostedOnVercel, testDriveBridge } from '../services/driveSync';
 import { DriveBridgeSettings, UserMode, UserProfile } from '../types';
 
 interface SettingsSheetProps {
@@ -75,7 +75,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             1TB Google Drive Live Sync
           </div>
           <p style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-            Paste your private Google Apps Script Web App URL (from <code>bridge/google-apps-script.js</code>) so both iPhones read/write directly to your Google Drive <strong>WorkoutCoach</strong> folder.
+            {isHostedOnVercel()
+              ? 'Connected automatically via your secure Vercel cloud proxy — works 24/7 on 5G even when your laptop is off! Leave blank to use the built-in cloud connection.'
+              : 'Paste your private Google Apps Script Web App URL so both iPhones read/write directly to your Google Drive WorkoutCoach folder.'}
           </p>
 
           <div className="form-field">
